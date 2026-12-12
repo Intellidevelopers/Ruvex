@@ -1,0 +1,15 @@
+[package]
+name = "ruvex-git"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[dependencies]
+command-group.workspace = true
+anyhow.workspace = true
+ruvex-core = { path = "../ruvex-core", version = "1.0.0" }
+ruvex-template = { path = "../ruvex-template", version = "1.0.0" }
+tempfile.workspace = true
+url.workspace = true
+walkdir.workspace = true

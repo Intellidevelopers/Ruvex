@@ -1,0 +1,16 @@
+manifest_version = 1
+next_steps = ["npm test", "npm start"]
+
+[template]
+id = "node-cli"
+name = "Node.js CLI"
+description = "A small Node.js command-line application."
+version = "1.0.0"
+language = "JavaScript"
+default_project_name = "my-project"
+
+[variables.ci_trigger]
+type = "select"
+prompt = "When should CI run?"
+options = ["push and pull request", "pull request only"]
+default = "push and pull request"

@@ -1,0 +1,15 @@
+{
+  "name": "{{ project_name }}",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "{{ project_name }}": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,5 @@
+# Release process
+
+Ruvex has not yet passed release acceptance. Before publishing, generate and commit a reviewed Cargo.lock, run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, the ignored MongoDB integration tests against a disposable database, and `cargo build --workspace --release`. Exercise generated projects with their ecosystem toolchains and verify all supported operating systems.
+
+The manually triggered release workflow builds a subset of platform binaries, packages Windows binaries as ZIP and Unix binaries as tar.gz, and produces SHA-256 checksums as CI artifacts. The workflow has not been run. It does not publish a release or cover every requested target. Locally, after building a target, PowerShell can package it with `./scripts/package-release.ps1 -Target <target> -Version 1.0.0`. Verify the checksums and installation on clean systems before distribution. Do not publish packages or deploy services until the maintainer authorizes it and the release has passed review.

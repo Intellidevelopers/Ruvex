@@ -1,0 +1,34 @@
+[package]
+include = ["src/**", "tests/**", "build.rs", "Cargo.toml", "LICENSE-MIT", "packaged-templates/**"]
+name = "ruvex-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[[bin]]
+name = "ruvex"
+path = "src/main.rs"
+
+[dependencies]
+ruvex-core = { path = "../ruvex-core", version = "1.0.0" }
+ruvex-template = { path = "../ruvex-template", version = "1.0.0" }
+ruvex-generator = { path = "../ruvex-generator", version = "1.0.0" }
+ruvex-git = { path = "../ruvex-git", version = "1.0.0" }
+ruvex-hooks = { path = "../ruvex-hooks", version = "1.0.0" }
+ruvex-registry = { path = "../ruvex-registry", version = "1.0.0" }
+anyhow.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+console.workspace = true
+dialoguer.workspace = true
+indicatif.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tempfile.workspace = true
+include_dir.workspace = true
+semver.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+assert_cmd.workspace = true

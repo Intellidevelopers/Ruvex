@@ -1,0 +1,38 @@
+name: Deploy registry
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full reviewed commit SHA to deploy
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: registry-production
+    steps:
+      - name: Validate requested revision
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: |
+          case "$REVISION" in *[!0-9a-f]*|'') exit 1;; esac
+          test "${#REVISION}" -eq 40
+      - name: Trigger operator-provisioned deployment
+        env:
+          DEPLOY_HOST: ${{ secrets.REGISTRY_DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.REGISTRY_DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.REGISTRY_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.REGISTRY_KNOWN_HOSTS }}
+          REVISION: ${{ inputs.revision }}
+        shell: bash
+        run: |
+          set -eu
+          case "$DEPLOY_HOST" in *[!a-zA-Z0-9.-]*|'') exit 1;; esac
+          case "$DEPLOY_USER" in *[!a-zA-Z0-9_-]*|'') exit 1;; esac
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/ruvex_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/ruvex_deploy ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/ruvex_deploy "$DEPLOY_USER@$DEPLOY_HOST" ruvex-registry-deploy "$REVISION"

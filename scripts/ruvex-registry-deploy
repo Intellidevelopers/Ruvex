@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+revision=${1:-}
+[[ $# == 1 && $revision =~ ^[0-9a-f]{40}$ ]] || { echo "Expected a full lowercase commit SHA" >&2; exit 2; }
+repo=${RUVEX_DEPLOY_REPOSITORY:-/srv/ruvex/repository}
+branch=${RUVEX_DEPLOY_BRANCH:-main}
+project=${RUVEX_COMPOSE_PROJECT:-ruvex-registry}
+compose_file=${RUVEX_COMPOSE_FILE:-/etc/ruvex/compose.yaml}
+environment=${RUVEX_DEPLOY_ENV:-/etc/ruvex/registry.env}
+health_url=${RUVEX_HEALTH_URL:-http://127.0.0.1:8080/api/v1/health}
+
+exec 9>"${RUVEX_DEPLOY_LOCK:-/srv/ruvex/deploy.lock}"
+flock -n 9 || { echo "Another registry deployment is active" >&2; exit 1; }
+git check-ref-format "refs/heads/$branch" >/dev/null
+git -C "$repo" fetch origin "+refs/heads/$branch:refs/remotes/origin/$branch"
+git -C "$repo" merge-base --is-ancestor "$revision" "refs/remotes/origin/$branch" || {
+  echo "Revision is outside the configured release branch" >&2
+  exit 1
+}
+compose=(docker compose --project-name "$project" --env-file "$environment" -f "$compose_file")
+image="ruvex-registry:$revision"
+export RUVEX_REGISTRY_IMAGE="$image"
+"${compose[@]}" config --quiet
+previous_container=$("${compose[@]}" ps -q registry)
+previous_image=""
+if [[ -n "$previous_container" ]]; then
+  previous_image=$(docker inspect --format '{{.Image}}' "$previous_container")
+fi
+git -C "$repo" archive "$revision" | docker build --file docker/Dockerfile.registry --tag "$image" -
+
+healthy() {
+  for ((attempt=0; attempt<20; attempt++)); do
+    if curl --fail --silent --max-time 3 "$health_url" | jq -e '.status == "ok"' >/dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+if "${compose[@]}" up -d --no-build --no-deps registry && healthy; then
+  printf 'Registry is healthy at %s\n' "$revision"
+  exit 0
+fi
+if [[ -n "$previous_image" ]]; then
+  docker tag "$previous_image" "ruvex-registry:rollback-${revision}"
+  export RUVEX_REGISTRY_IMAGE="ruvex-registry:rollback-${revision}"
+  "${compose[@]}" up -d --no-build --no-deps registry
+  healthy || { echo "Rollback health check failed" >&2; exit 1; }
+  echo "Previous registry image restored" >&2
+else
+  echo "First deployment failed its health check; inspect registry logs" >&2
+fi
+exit 1

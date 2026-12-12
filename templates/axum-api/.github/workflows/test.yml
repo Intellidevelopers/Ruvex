@@ -1,0 +1,11 @@
+name: Test
+on: [{% if ci_trigger == "push and pull request" %}push, {% endif %}pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --all-targets

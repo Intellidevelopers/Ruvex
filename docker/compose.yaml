@@ -1,0 +1,29 @@
+services:
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ruvex-local
+      MONGO_INITDB_ROOT_PASSWORD: ${RUVEX_MONGO_PASSWORD:?Set RUVEX_MONGO_PASSWORD}
+    volumes:
+      - registry-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  registry:
+    image: ${RUVEX_REGISTRY_IMAGE:-ruvex-registry:local}
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.registry
+    environment:
+      MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI with host mongodb and authSource admin}
+      RUVEX_ARTIFACT_ORIGINS: ${RUVEX_ARTIFACT_ORIGINS:-https://codeload.github.com}
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-ruvex}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+volumes:
+  registry-mongo:

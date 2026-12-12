@@ -1,0 +1,15 @@
+manifest_version = 1
+next_steps = ["npm install", "npm run dev"]
+
+[template]
+id = "fastify-api"
+name = "Fastify API"
+description = "A starter Fastify API project."
+version = "1.0.0"
+language = "TypeScript"
+
+[variables.ci_trigger]
+type = "select"
+prompt = "When should CI run?"
+options = ["push and pull request", "pull request only"]
+default = "push and pull request"

@@ -1,0 +1,15 @@
+manifest_version = 1
+next_steps = ["go mod tidy", "go run ."]
+
+[template]
+id = "fiber-api"
+name = "Fiber API"
+description = "A starter Fiber API project."
+version = "1.0.0"
+language = "Go"
+
+[variables.ci_trigger]
+type = "select"
+prompt = "When should CI run?"
+options = ["push and pull request", "pull request only"]
+default = "push and pull request"

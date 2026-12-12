@@ -1,0 +1,16 @@
+manifest_version = 1
+next_steps = ["cargo test"]
+
+[template]
+id = "rust-library"
+name = "Rust library"
+description = "A Rust library with a basic test."
+version = "1.0.0"
+language = "Rust"
+default_project_name = "my-project"
+
+[variables.ci_trigger]
+type = "select"
+prompt = "When should CI run?"
+options = ["push and pull request", "pull request only"]
+default = "push and pull request"

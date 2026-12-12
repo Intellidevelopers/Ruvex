@@ -1,0 +1,16 @@
+manifest_version = 1
+next_steps = ["python -m unittest discover -s tests", "python main.py"]
+
+[template]
+id = "python-cli"
+name = "Python CLI"
+description = "A Python command-line application with tests."
+version = "1.0.0"
+language = "Python"
+default_project_name = "my-project"
+
+[variables.ci_trigger]
+type = "select"
+prompt = "When should CI run?"
+options = ["push and pull request", "pull request only"]
+default = "push and pull request"

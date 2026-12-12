@@ -1,0 +1,12 @@
+FROM rust:1-bookworm AS builder
+WORKDIR /src
+COPY . .
+RUN cargo build --locked --release -p ruvex-registry-server --bin ruvex-registry-server
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --system --uid 10001 ruvex
+COPY --from=builder /src/target/release/ruvex-registry-server /usr/local/bin/ruvex-registry-server
+USER 10001
+ENV RUVEX_REGISTRY_BIND=0.0.0.0:8080
+EXPOSE 8080
+ENTRYPOINT ["ruvex-registry-server"]

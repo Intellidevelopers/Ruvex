@@ -1,0 +1,6 @@
+/target/
+/.tools/
+/.scratch/
+.env
+*.log
+!/templates/express-api/.env

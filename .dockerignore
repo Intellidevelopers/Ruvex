@@ -1,0 +1,6 @@
+.git
+.tools
+.scratch
+target
+.env
+*.log

@@ -1,0 +1,9 @@
+# Security model and current limitations
+
+Treat third-party templates and projects as untrusted. Generation does not execute hooks by default. `--run-hooks` requires an interactive confirmation for each declared command; approved commands run with the current user's permissions. A hook timeout kills the immediate child, but child processes can survive. Use an OS sandbox for untrusted code.
+
+The generator rejects traversal paths, absolute rendered paths and symlinks, stages output, limits input and rendered bytes, and refuses an existing destination unless `--force` explicitly preserves it in a sibling backup. Checks and filesystem operations are not fully race-free against a hostile process concurrently changing source or destination parents; use trusted directories. Each Git operation has a 120-second timeout for its direct process; descendants may survive termination, and clone transfer size is not bounded. Checked-out snapshots are inspected for links and size before registration. Git can invoke the user's configured credential helpers. Only HTTPS source URLs without embedded credentials are accepted. Cached snapshots are not automatically pruned.
+
+The registry accepts public registration. Authentication, moderation and rate limiting are implemented but have not undergone integration tests or a security audit. Operate only on a trusted local network while evaluating. Use TLS at a trusted reverse proxy; do not expose MongoDB. The registry's artifact checksums are publisher supplied, so checksum verification alone does not establish authenticity. Do not store credentials in Ruvex configuration or issue trackers.
+
+Report vulnerabilities privately to the repository maintainers; no public reporting address has been configured yet. Do not post exploitation details in a public issue.

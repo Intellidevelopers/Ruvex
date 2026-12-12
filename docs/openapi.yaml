@@ -1,0 +1,152 @@
+openapi: 3.0.3
+info:
+  title: Ruvex registry API
+  version: 1.0.0
+  description: Development API; not yet production verified.
+paths:
+  /api/v1/health:
+    get:
+      responses:
+        '200': { description: Database is reachable }
+  /api/v1/templates:
+    get:
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: tag, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200': { description: Public catalog }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Publication' }
+      responses:
+        '200': { description: Template published }
+        '401': { description: Authentication required }
+        '409': { description: Slug already exists }
+  /api/v1/search:
+    get:
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Matching templates }
+  /api/v1/categories:
+    get:
+      responses:
+        '200': { description: Public category names }
+  /api/v1/templates/{slug}:
+    parameters:
+      - { name: slug, in: path, required: true, schema: { type: string } }
+    get:
+      responses:
+        '200': { description: Template details }
+        '404': { description: Template not found }
+    put:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, description, language, category, tags]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                language: { type: string }
+                category: { type: string }
+                tags: { type: array, items: { type: string } }
+      responses:
+        '200': { description: Metadata updated }
+        '403': { description: Caller is not owner }
+  /api/v1/templates/{slug}/versions:
+    parameters:
+      - { name: slug, in: path, required: true, schema: { type: string } }
+    get:
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+        - { name: version, in: query, description: Exact semantic version lookup, schema: { type: string } }
+      responses:
+        '200': { description: Published versions }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Version' }
+      responses:
+        '200': { description: Version published }
+        '403': { description: Caller is not owner }
+        '409': { description: Version already exists }
+  /api/v1/templates/{slug}/report:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 2000 }
+      responses:
+        '200': { description: Report recorded }
+  /api/v1/auth/register:
+    post:
+      requestBody: { $ref: '#/components/requestBodies/Credentials' }
+      responses:
+        '200': { description: Account created }
+        '409': { description: Username unavailable }
+  /api/v1/auth/login:
+    post:
+      requestBody: { $ref: '#/components/requestBodies/Credentials' }
+      responses:
+        '200': { description: Bearer token valid for 24 hours }
+        '401': { description: Invalid credentials }
+  /api/v1/auth/logout:
+    post:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Session revoked }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  requestBodies:
+    Credentials:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [username, password]
+            properties:
+              username: { type: string, minLength: 3, maxLength: 32 }
+              password: { type: string, minLength: 12, maxLength: 128, format: password }
+  schemas:
+    Version:
+      type: object
+      required: [version, source_url, checksum]
+      properties:
+        version: { type: string }
+        source_url: { type: string, format: uri }
+        checksum: { type: string, pattern: '^[a-f0-9]{64}$' }
+    Publication:
+      allOf:
+        - { $ref: '#/components/schemas/Version' }
+        - type: object
+          required: [slug, name, description, language]
+          properties:
+            slug: { type: string }
+            name: { type: string }
+            description: { type: string }
+            language: { type: string }

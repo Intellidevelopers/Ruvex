@@ -1,0 +1,96 @@
+name: Prepare release artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Stage and test publishable sources
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP 'release-source'
+          ./scripts/prepare-cargo-release.ps1 -Destination $stage
+          Set-Location $stage
+          cargo test --locked --workspace
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+  binaries:
+    needs: verify-source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-latest, target: aarch64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: cargo build --locked -p ruvex-cli --release --target ${{ matrix.target }}
+      - name: Package and checksum
+        shell: pwsh
+        run: |
+          $metadata = cargo metadata --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
+          $version = ($metadata.packages | Where-Object name -eq 'ruvex-cli').version
+          ./scripts/package-release.ps1 -Target '${{ matrix.target }}' -Version $version
+      - name: Build and smoke-test the Debian package
+        if: runner.os == 'Linux'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          version="$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name == "ruvex-cli") | .version')"
+          arch="$(dpkg --print-architecture)"
+          stage="$(mktemp -d)"
+          install -Dm755 "target/$TARGET/release/ruvex" "$stage/usr/bin/ruvex"
+          install -Dm644 LICENSE-MIT "$stage/usr/share/doc/ruvex/copyright"
+          install -d "$stage/DEBIAN"
+          printf '%s\n' 'Package: ruvex' "Version: $version" "Architecture: $arch" 'Maintainer: Ruvex maintainers' 'Description: Generate projects from reusable templates' > "$stage/DEBIAN/control"
+          package="ruvex_${version}_${arch}.deb"
+          dpkg-deb --root-owner-group --build "$stage" "dist/$package"
+          sudo dpkg --install "dist/$package"
+          /usr/bin/ruvex create rust-cli smoke --offline --no-interactive --output "$RUNNER_TEMP/ruvex-deb-smoke"
+          (cd dist && sha256sum "$package" > "$package.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ruvex-${{ matrix.target }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.sha256
+          if-no-files-found: error
+
+  distribution-manifests:
+    needs: binaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ruvex-*
+          path: archives
+          merge-multiple: true
+      - name: Generate Homebrew and Scoop manifests from packaged archives
+        shell: pwsh
+        run: |
+          $metadata = cargo metadata --locked --no-deps --format-version 1 | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed' }
+          $version = ($metadata.packages | Where-Object name -eq 'ruvex-cli').version
+          ./scripts/package-manifests.ps1 -Repository $env:GITHUB_REPOSITORY -Version $version -Archives archives -Output distribution
+          ruby -c distribution/ruvex.rb
+          if ($LASTEXITCODE -ne 0) { throw 'Invalid Homebrew formula syntax' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution-manifests
+          path: distribution/

@@ -1,0 +1,109 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --workspace --all-features
+      - run: cargo build --locked --workspace --release
+  registry-integration:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8.0
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      RUVEX_TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked -p ruvex-registry-server -- --ignored
+      - run: cargo build --locked -p ruvex-registry-server -p ruvex-cli --bins
+      - run: ./scripts/test-registry.ps1 -CliBinary target/debug/ruvex -VerifyArtifact
+        shell: pwsh
+  registry-compose:
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROJECT_NAME: ruvex-ci-${{ github.run_id }}-${{ github.run_attempt }}
+      RUVEX_MONGO_PASSWORD: disposable-ci-password
+      MONGODB_URI: mongodb://ruvex-local:disposable-ci-password@mongodb:27017/?authSource=admin
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f docker/compose.yaml config --quiet
+      - run: docker compose -f docker/compose.yaml up -d --build
+      - run: curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/api/v1/health
+      - if: always()
+        run: docker compose -f docker/compose.yaml down --volumes
+  signed-update-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: cargo build --locked --release -p ruvex-cli
+      - run: node scripts/test-signed-update.cjs target/release/ruvex.exe windows-x86_64-msvc
+  generated-templates:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: [actix-api, axum-api, django-app, echo-api, express-api, fastapi-api, fastify-api, fiber-api, flask-api, gin-api, go-cli, go-service, nestjs-api, nextjs-app, node-cli, python-cli, react-app, rust-cli, rust-library, tauri-app]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: matrix.template == 'tauri-app'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+      - run: cargo build --locked -p ruvex-cli
+      - shell: pwsh
+        env:
+          RUVEX_TEST_TEMPLATE: ${{ matrix.template }}
+        run: ./scripts/test-generated-template.ps1 -Binary target/debug/ruvex -Template $env:RUVEX_TEST_TEMPLATE
+  cargo-release-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'ruvex-release-source'
+          ./scripts/prepare-cargo-release.ps1 -Destination $destination
+          $manifest = Join-Path $destination Cargo.toml
+          $files = cargo package --locked --list --allow-dirty -p ruvex-cli --manifest-path $manifest
+          if ($LASTEXITCODE -ne 0 -or ($files -like 'packaged-templates/*/ruvex.toml.ruvex-asset').Count -ne 20) {
+            throw 'Packaged CLI is missing template manifests'
+          }
+          cargo test --locked --manifest-path $manifest -p ruvex-cli
+          if ($LASTEXITCODE -ne 0) { throw 'Staged CLI test failure' }

@@ -1,0 +1,15 @@
+manifest_version = 1
+next_steps = ["python -m pip install -r requirements.txt", "uvicorn app:app --reload"]
+
+[template]
+id = "fastapi-api"
+name = "FastAPI API"
+description = "A starter FastAPI API project."
+version = "1.0.0"
+language = "Python"
+
+[variables.ci_trigger]
+type = "select"
+prompt = "When should CI run?"
+options = ["push and pull request", "pull request only"]
+default = "push and pull request"
