@@ -62,6 +62,18 @@ pub fn is_link_or_reparse_point(metadata: &std::fs::Metadata) -> bool {
 }
 
 pub fn reject_symlink(path: &Path) -> Result<()> {
+    // macOS exposes its system temporary directories through root-owned aliases.
+    // Validate the physical path, including every user-controlled descendant.
+    #[cfg(target_os = "macos")]
+    for (alias, physical) in [("/var", "/private/var"), ("/tmp", "/private/tmp")] {
+        if let Ok(relative) = path.strip_prefix(alias) {
+            if !relative.as_os_str().is_empty()
+                && std::fs::canonicalize(alias).ok().as_deref() == Some(Path::new(physical))
+            {
+                return reject_symlink(&Path::new(physical).join(relative));
+            }
+        }
+    }
     for ancestor in path.ancestors() {
         match std::fs::symlink_metadata(ancestor) {
             Ok(metadata) if is_link_or_reparse_point(&metadata) => {
