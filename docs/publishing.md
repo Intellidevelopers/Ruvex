@@ -20,10 +20,7 @@ Use `--offline --no-interactive` without `--install` to scaffold an embedded tem
 
 ## Publishing the CLI as open source
 
-1. Review the files to publish, the MIT license and copyright attribution. Check the Git index for credentials, local databases, downloaded toolchains and build products before committing. Keep the workspace Cargo.lock under version control.
-2. Create a public repository under your chosen GitHub account or organization and push the reviewed source. Open a pull request and verify the workspace, MongoDB, generated-project and platform jobs.
-3. Tag the tested commit with its matching version (for example, `v1.0.0`). In GitHub Actions, run **Prepare release artifacts** against that tag. Download each platform archive and its checksum from the workflow run. Test the packaged binary on its target operating system.
-4. Draft a GitHub Release for that tag. Attach the archives and checksum files, list supported platforms, include installation commands, and publish the reviewed draft. Users extract the archive, put the ruvex executable on PATH and run `ruvex --version`. Signed automatic updates require the additional signing and feed steps in signed-updates.md.
+Use the [GitHub and npm release guide](npm-release.md) for versioning, tagging, workflow dispatch, checksum verification, npm authentication, public installation tests and release recovery.
 
 Publishing the source repository and releasing CLI binaries are independent of operating a public template registry. Built-in templates ship inside the executable.
 

@@ -4,3 +4,8 @@
 .env
 *.log
 !/templates/express-api/.env
+
+/npm/native/
+/npm/*.tgz
+/npm/LICENSE-MIT
+/dist/

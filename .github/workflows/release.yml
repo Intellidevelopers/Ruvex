@@ -94,3 +94,45 @@ jobs:
         with:
           name: distribution-manifests
           path: distribution/
+
+  public-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: distribution-manifests
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ruvex-*
+          path: archives
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution-manifests
+          path: distribution
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pack and install the exact public npm tarball
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./npm/package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+          node scripts/prepare-npm.cjs archives
+          (cd npm && npm pack --pack-destination ../archives)
+          tarball="$(realpath "archives/intellidevelopers-ruvex-$version.tgz")"
+          prefix="$(mktemp -d)"
+          npm install --offline --ignore-scripts --prefix "$prefix" "$tarball"
+          cli="$prefix/node_modules/.bin/ruvex"
+          test "$("$cli" --version)" = "ruvex $version"
+          "$cli" create rust-cli smoke --offline --no-interactive --output "$prefix/smoke"
+          test -s "$prefix/smoke/Cargo.toml"
+          (cd archives && sha256sum "$(basename "$tarball")" > "$(basename "$tarball").sha256")
+      - name: Publish tag and verified downloads on GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes archives/* distribution/*

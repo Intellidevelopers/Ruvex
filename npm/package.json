@@ -1,0 +1,15 @@
+{
+  "name": "@intellidevelopers/ruvex",
+  "version": "1.0.0",
+  "description": "Generate ready-to-run projects from Ruvex templates",
+  "license": "MIT",
+  "author": "intellidevelopers",
+  "repository": {"type": "git", "url": "git+https://github.com/Intellidevelopers/Ruvex.git"},
+  "bin": {"ruvex": "bin/ruvex.cjs"},
+  "files": ["bin/", "verify.cjs", "native/", "LICENSE-MIT", "README.md"],
+  "engines": {"node": ">=18"},
+  "os": ["win32", "darwin", "linux"],
+  "cpu": ["arm64", "x64"],
+  "publishConfig": {"access": "public", "registry": "https://registry.npmjs.org/"},
+  "scripts": {"prepack": "node verify.cjs"}
+}
