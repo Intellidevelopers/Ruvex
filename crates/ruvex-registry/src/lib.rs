@@ -266,7 +266,7 @@ pub fn extract_zip(archive: &Path, destination: &Path) -> Result<()> {
     let mut total = 0u64;
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index).context("invalid ZIP entry")?;
-        let raw_name = entry.name().to_owned();
+        let raw_name = entry.name().context("invalid ZIP entry name")?.into_owned();
         let name = if entry.is_dir() {
             raw_name.strip_suffix('/').unwrap_or(&raw_name)
         } else {

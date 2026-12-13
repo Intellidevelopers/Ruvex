@@ -15,7 +15,7 @@ sha2.workspace = true
 hex.workspace = true
 tempfile.workspace = true
 ruvex-core = { path = "../ruvex-core", version = "1.0.0" }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 tokio.workspace = true

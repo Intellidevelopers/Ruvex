@@ -54,7 +54,7 @@ fn replace(
     replacement: &std::path::Path,
     backup: &std::path::Path,
 ) -> Result<()> {
-    fs::hard_link(&executable, &backup).context("cannot preserve prior executable")?;
+    fs::hard_link(executable, backup).context("cannot preserve prior executable")?;
     fs::rename(replacement, executable).with_context(|| {
         format!(
             "could not replace executable; prior version retained at {}",
