@@ -2,6 +2,8 @@
 
 Start building. Skip the boilerplate. Ruvex generates application source, tests and configuration from 20 embedded templates. You can also register a local directory, pin an HTTPS Git template to a commit, or generate from a registry release. Built-in generation works offline and requires no account.
 
+[Read the Ruvex documentation overview](https://ruvex-livid.vercel.app/docs/overview)
+
 ## Install Ruvex 2.0.1
 
 Install the versioned npm package with the following commands:

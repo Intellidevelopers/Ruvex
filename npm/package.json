@@ -4,6 +4,7 @@
   "description": "Generate ready-to-run projects from Ruvex templates",
   "license": "MIT",
   "author": "intellidevelopers",
+  "homepage": "https://ruvex-livid.vercel.app/docs/overview",
   "repository": {"type": "git", "url": "git+https://github.com/Intellidevelopers/Ruvex.git"},
   "bin": {"ruvex": "bin/ruvex.cjs"},
   "files": ["bin/", "verify.cjs", "native/", "LICENSE-MIT", "README.md"],
