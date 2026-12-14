@@ -430,3 +430,54 @@ fn registers_features_with_each_native_module_system() {
         assert_eq!(registered, fs::read(project.join(registry)).unwrap());
     }
 }
+
+#[test]
+fn frontend_features_use_native_layouts_and_preserve_existing_files() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for (template, component) in [
+        (
+            "react-app",
+            "src/features/daily-report/DailyReportFeature.tsx",
+        ),
+        (
+            "nextjs-app",
+            "app/daily-report/_components/DailyReportFeature.tsx",
+        ),
+    ] {
+        let project = root.path().join(template);
+        command(&home)
+            .args([
+                "create",
+                template,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let generate = |name: &str| {
+            command(&home)
+                .current_dir(&project)
+                .args(["generate", "--feature", name])
+                .assert()
+        };
+        generate("daily-report").success();
+        generate("weekly-report").success();
+        fs::write(project.join(component), "custom implementation").unwrap();
+        generate("daily-report").failure();
+        assert_eq!(
+            fs::read_to_string(project.join(component)).unwrap(),
+            "custom implementation"
+        );
+        assert!(!project.join("src/modules").exists());
+        if template == "react-app" {
+            let registry = fs::read_to_string(project.join("src/features/index.ts")).unwrap();
+            assert_eq!(registry.matches("id: \"daily-report\"").count(), 1);
+        } else {
+            assert!(project.join("app/daily-report/page.tsx").is_file());
+        }
+    }
+}

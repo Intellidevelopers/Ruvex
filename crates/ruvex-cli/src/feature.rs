@@ -1,9 +1,9 @@
 use anyhow::{bail, Context, Result};
 use std::{fs, io::Write, path::Path};
 
-fn project_lock(root: &Path) -> Result<fs::File> {
-    ruvex_core::paths::reject_symlink(&root.join("src"))?;
-    let path = root.join("src/.ruvex.lock");
+fn project_lock(source: &Path) -> Result<fs::File> {
+    ruvex_core::paths::reject_symlink(source)?;
+    let path = source.join(".ruvex.lock");
     ruvex_core::paths::reject_symlink(&path)?;
     let lock = fs::OpenOptions::new()
         .read(true)
@@ -22,13 +22,36 @@ fn directory(path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn create_feature(root: &Path, name: &str) -> Result<()> {
+pub fn create_feature(root: &Path, name: &str) -> Result<String> {
     ruvex_core::paths::slug(name)?;
-    let _lock = project_lock(root)?;
     let package: serde_json::Value = serde_json::from_slice(
         &fs::read(root.join("package.json")).context("run the generator from the project root")?,
     )?;
     let dependencies = &package["dependencies"];
+    let class = name
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let (first, rest) = part.split_at(1);
+            format!("{}{rest}", first.to_ascii_uppercase())
+        })
+        .collect::<String>();
+    if !dependencies["next"].is_null() {
+        let app = if root.join("app").is_dir() {
+            "app"
+        } else {
+            "src/app"
+        };
+        let routes = root.join(app);
+        let _lock = project_lock(&routes).context("expected a Next.js App Router project")?;
+        generate_frontend(&routes, name, &class, true)?;
+        return Ok(format!("{app}/{name}"));
+    }
+    let _lock = project_lock(&root.join("src"))?;
+    if !dependencies["react"].is_null() && !package["devDependencies"]["vite"].is_null() {
+        generate_frontend(&root.join("src/features"), name, &class, false)?;
+        return Ok(format!("src/features/{name}"));
+    }
     let features = root.join("src/modules");
     directory(&features)?;
     let destination = features.join(name);
@@ -39,14 +62,6 @@ pub fn create_feature(root: &Path, name: &str) -> Result<()> {
     let router = format!("feature_{}", name.replace('-', "_"));
     let index = features.join("index.ts");
     ruvex_core::paths::reject_symlink(&index)?;
-    let class = name
-        .split('-')
-        .filter(|part| !part.is_empty())
-        .map(|part| {
-            let (first, rest) = part.split_at(1);
-            format!("{}{rest}", first.to_ascii_uppercase())
-        })
-        .collect::<String>();
     let nest = !dependencies["@nestjs/core"].is_null();
     let fastify = !dependencies["fastify"].is_null();
     let node_cli = package["type"] == "module" && !package["bin"].is_null();
@@ -137,6 +152,55 @@ pub fn create_feature(root: &Path, name: &str) -> Result<()> {
     if let Err(error) = update.persist(&registry) {
         fs::remove_dir_all(destination)?;
         return Err(error.error.into());
+    }
+    Ok(format!("src/modules/{name}"))
+}
+
+fn generate_frontend(parent: &Path, name: &str, class: &str, next: bool) -> Result<()> {
+    ruvex_core::paths::reject_symlink(parent)?;
+    let dest = parent.join(name);
+    ruvex_core::paths::reject_symlink(&dest)?;
+    if dest.try_exists()? {
+        bail!("feature {name} already exists");
+    }
+    let index = parent.join("index.ts");
+    let update = if next {
+        None
+    } else {
+        let alias = format!("Feature_{}", name.replace('-', "_"));
+        Some(insert_module(
+            &index,
+            &format!("import {alias} from \"./{name}/{class}Feature\";"),
+            &format!("{{ id: \"{name}\", Component: {alias} }},"),
+        )?)
+    };
+    let staged = tempfile::tempdir_in(parent)?;
+    let component_dir = if next {
+        fs::write(
+            staged.path().join("page.tsx"),
+            include_str!("frontend_feature/page.tsx").replace("__Class__", class),
+        )?;
+        let dir = staged.path().join("_components");
+        fs::create_dir(&dir)?;
+        dir
+    } else {
+        staged.path().to_path_buf()
+    };
+    let title = name.replace('-', " ");
+    let template = include_str!("frontend_feature/Feature.tsx")
+        .replace("__Class__", class)
+        .replace("__Title__", &title);
+    let directive = if next { "\"use client\";\n\n" } else { "" };
+    fs::write(
+        component_dir.join(format!("{class}Feature.tsx")),
+        format!("{directive}{template}"),
+    )?;
+    fs::rename(staged.path(), &dest)?;
+    if let Some(update) = update {
+        if let Err(error) = update.persist(index) {
+            fs::remove_dir_all(dest)?;
+            return Err(error.error.into());
+        }
     }
     Ok(())
 }

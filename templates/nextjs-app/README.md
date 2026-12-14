@@ -14,3 +14,7 @@ npm run dev
 ```sh
 npm test
 ```
+
+## Add a feature
+
+The App Router maps each feature directory to a URL. The starter counter is available at `/counter`. Run `ruvex generate --feature daily-report` from this project, then visit `/daily-report`. Edit `app/daily-report/page.tsx` for the server-rendered page and its private `_components/DailyReportFeature.tsx` for browser interaction.

@@ -46,3 +46,14 @@ Existing module directories are protected. Fresh Express projects register the s
 ## NestJS, Fastify and Node CLI features
 
 Use `ruvex generate --feature reports` in a project created with the corresponding template. NestJS registers a feature module with its controller and service in AppModule. Fastify registers a prefixed plugin. Both HTTP features serve GET and POST at `/api/v1/reports` using in-memory storage. In a Node CLI project, the same command adds an ES module to the command registry. Run it with `node src/index.js reports hello`. These generators use the registration markers included in the fresh templates.
+
+## React and Next.js features
+
+With the development CLI, run `ruvex generate --feature daily-report` from the frontend project root.
+
+| Template | Generated files | Where to try it |
+| --- | --- | --- |
+| React with Vite | `src/features/daily-report/DailyReportFeature.tsx`, registered in `src/features/index.ts` | Home screen |
+| Next.js App Router | `app/daily-report/page.tsx` and `_components/DailyReportFeature.tsx` inside that route | `/daily-report` |
+
+React uses the registry provided by the updated starter. Next.js discovers the page from the filesystem and also supports projects using `src/app/`. State lives in the interactive component. Generate a second feature by choosing another name. An existing feature directory is protected from overwrite.

@@ -1,4 +1,4 @@
-import { Counter } from "./components/Counter";
+import { Counter } from "./counter/_components/Counter";
 
 export default function App() {
   return (

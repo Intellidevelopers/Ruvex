@@ -34,6 +34,9 @@ try {
             $flags = if ($Offline) { @('--offline') } else { @() }
             Invoke-Checked $npm (@('install', '--no-audit', '--no-fund') + $flags)
         }
+        if ($Template -in @('react-app', 'nextjs-app')) {
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+        }
         if ($package.scripts.build) { Invoke-Checked $npm @('run', 'build') }
         if ($package.scripts.test) { Invoke-Checked $npm @('test') }
         if (Test-Path src-tauri/Cargo.toml) {

@@ -13,9 +13,36 @@ ruvex --version
 
 The expected output is `ruvex 2.0.0`. The CLI supports Node.js 18 or newer. Use **Node.js 22 or newer** for the Express project below.
 
+## Built-in templates
+
+Use the template ID with `ruvex create <template-id> <project-name>`. For example, `ruvex create go-cli inventory-tool --offline` generates a Go command-line project. Run `ruvex list --offline` to see the catalog in your terminal.
+
+| Template ID | Language | Project |
+| --- | --- | --- |
+| `actix-api` | Rust | Actix API |
+| `axum-api` | Rust | Axum API |
+| `django-app` | Python | Django application |
+| `echo-api` | Go | Echo API |
+| `express-api` | TypeScript | Express API |
+| `fastapi-api` | Python | FastAPI API |
+| `fastify-api` | TypeScript | Fastify API |
+| `fiber-api` | Go | Fiber API |
+| `flask-api` | Python | Flask API |
+| `gin-api` | Go | Gin API |
+| `go-cli` | Go | Go CLI |
+| `go-service` | Go | Go service |
+| `nestjs-api` | TypeScript | NestJS API |
+| `nextjs-app` | TypeScript | Next.js application |
+| `node-cli` | JavaScript | Node.js CLI |
+| `python-cli` | Python | Python CLI |
+| `react-app` | TypeScript | React application |
+| `rust-cli` | Rust | Rust CLI |
+| `rust-library` | Rust | Rust library |
+| `tauri-app` | Rust | Tauri application |
+
 ## Modular monolith projects
 
-Run `ruvex generate --feature reports` from the generated project root. Each feature lives under `src/modules/reports/` and registers with the application in the same command.
+Run `ruvex generate --feature reports` from the generated project root. Each backend or CLI feature lives under `src/modules/reports/` and registers with the application in the same command.
 
 | Template | What gets registered | How to use it |
 | --- | --- | --- |
@@ -23,6 +50,8 @@ Run `ruvex generate --feature reports` from the generated project root. Each fea
 | NestJS | Feature module with a decorated controller and injectable service | GET or POST /api/v1/reports |
 | Fastify | Encapsulated plugin with validation, service and repository | GET or POST /api/v1/reports |
 | Node CLI | ES module command in the command dispatcher | node src/index.js reports hello |
+
+The development build also supports frontend features. In a fresh `react-app`, the command adds a component under `src/features/reports/` and renders it on the home screen. In a `nextjs-app`, it creates an App Router page at `/reports` with a colocated interactive client component. These frontend generators are newer than the published 2.0.0 package.
 
 The generated API collection accepts a JSON object such as `{"name":"Weekly summary"}`. POST returns the record with its ID. GET lists the records created during that app instance. Connect a persistent repository before using these sample collections for durable data.
 

@@ -1,5 +1,7 @@
+"use client";
+
 import { useState } from "react";
-import { increment } from "../counter.mjs";
+import { increment } from "./increment.mjs";
 
 export function Counter() {
   const [count, setCount] = useState(0);

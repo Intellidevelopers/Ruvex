@@ -761,11 +761,11 @@ pub async fn run(args: Cli) -> Result<()> {
             }
         }
         Some(Command::Generate { feature }) => {
-            crate::feature::create_feature(&std::env::current_dir()?, &feature)?;
+            let path = crate::feature::create_feature(&std::env::current_dir()?, &feature)?;
             if args.json {
-                println!("{}", json!({"feature":feature}));
+                println!("{}", json!({"feature":feature,"path":path}));
             } else if !args.quiet {
-                println!("Created src/modules/{feature}");
+                println!("Created {path}");
             }
         }
         Some(Command::List)
