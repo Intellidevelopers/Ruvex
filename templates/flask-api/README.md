@@ -16,3 +16,7 @@ flask --app app run
 ```sh
 python -m unittest discover -s tests
 ```
+
+## Generate a feature
+
+Run `ruvex generate --feature daily-report --dry-run` to inspect the paths, then repeat without `--dry-run`. This registers a Flask blueprint under `api/blueprints/`. Restart the server and request `/api/v1/daily-report/preview?title=Weekly+Summary`. The example returns a normalized title and slug without storing data.

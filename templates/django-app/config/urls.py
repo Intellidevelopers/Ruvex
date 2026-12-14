@@ -1,9 +1,9 @@
-from django.urls import path
+from django.urls import include, path
 
-from .views import health, quote
+from .features import FEATURE_APPS
 
 
 urlpatterns = [
-    path("health", health, name="health"),
-    path("quote", quote, name="quote"),
+    path(prefix, include(f"{package}.urls"))
+    for prefix, package in FEATURE_APPS
 ]

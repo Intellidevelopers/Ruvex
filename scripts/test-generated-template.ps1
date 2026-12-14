@@ -50,6 +50,11 @@ try {
             $flags = if ($Offline) { @('--no-index') } else { @() }
             Invoke-Checked $python (@('-m', 'pip', 'install', '-r', 'requirements.txt') + $flags)
         }
+        if ($Template -in @('django-app', 'fastapi-api', 'flask-api')) {
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report', '--dry-run')
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+            Invoke-Checked $python @((Join-Path $PSScriptRoot 'test-python-feature.py'), $Template)
+        }
         if (Test-Path manage.py) { Invoke-Checked $python @('manage.py', 'test') }
         elseif (Test-Path tests) { Invoke-Checked $python @('-m', 'unittest', 'discover', '-s', 'tests') }
         else { Invoke-Checked $python @('-c', 'from app import app; assert app is not None') }

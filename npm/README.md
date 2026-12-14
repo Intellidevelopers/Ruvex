@@ -113,4 +113,21 @@ npm run build
 
 Initialization creates `src/features/index.ts` and mounts the registered components inside the existing `src/App.tsx`. It preserves the starter counter, your existing components, and other project files. By default the mount goes before a single standalone `</main>`. For a custom layout, place `{/* ruvex:features */}` on its own JSX line at the desired position before running init. A second initialization recognizes the wiring. If a custom registry conflicts, Ruvex reports it for review.
 
-Feature previews work across all six supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+Feature previews work across all nine supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+
+## Python feature generation
+
+From a fresh Python project created with the development CLI, preview and register a feature:
+
+```sh
+ruvex generate --feature daily-report --dry-run
+ruvex generate --feature daily-report
+```
+
+| Template | Python package | Registration |
+| --- | --- | --- |
+| FastAPI | `api/routers/daily_report/` | An APIRouter included by the main router |
+| Django | `apps/daily_report/` | An installed Django app with its own AppConfig, views and URLconf |
+| Flask | `api/blueprints/daily_report/` | A blueprint registered by the application factory |
+
+Start the server with the command in its README. Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` for a JSON title and slug. The preview is stateless. Dashes remain in the URL and become underscores in the Python import path. Each feature owns its request handler and service. The starter health and quote endpoints stay available. The generator requires the registry in the updated starter and rejects existing feature directories. Use `--dry-run --json` to inspect its file changes.

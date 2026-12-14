@@ -493,6 +493,9 @@ fn preview_feature_changes_without_project_writes() {
         "node-cli",
         "react-app",
         "nextjs-app",
+        "fastapi-api",
+        "django-app",
+        "flask-api",
     ] {
         let project = root.path().join(id);
         command(&home)
@@ -511,6 +514,7 @@ fn preview_feature_changes_without_project_writes() {
         let preview = run(&["generate", "--feature", "reports", "--dry-run", "--json"]).success();
         let plan: serde_json::Value = serde_json::from_slice(&preview.get_output().stdout).unwrap();
         assert_eq!(plan["dry_run"], true);
+        assert!(!project.join(".ruvex.lock").exists());
         assert!(!project.join("src/.ruvex.lock").exists());
         assert!(!project.join("app/.ruvex.lock").exists());
         let files = plan["create"].as_array().unwrap();
@@ -567,4 +571,57 @@ fn react_init_preserves_custom_layout_and_conflicts() {
     assert!(wired.contains("<h1>Keep</h1>\r\n"));
     run(&["init"]).success();
     assert_eq!(fs::read_to_string(app).unwrap(), wired);
+}
+
+#[test]
+fn python_features_preserve_registry_edits_and_detect_conflicts() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for (id, registry, parent) in [
+        ("fastapi-api", "api/routers/__init__.py", "api/routers"),
+        ("flask-api", "api/blueprints/__init__.py", "api/blueprints"),
+        ("django-app", "config/features.py", "apps"),
+    ] {
+        let project = root.path().join(id);
+        command(&home)
+            .args([
+                "create",
+                id,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let file = project.join(registry);
+        let customized = format!(
+            "# retained user edit\n{}",
+            fs::read_to_string(&file).unwrap()
+        );
+        fs::write(&file, &customized).unwrap();
+        let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+        run(&["generate", "--feature", "class", "--dry-run"]).failure();
+        run(&["generate", "--feature", "daily-report", "--dry-run"]).success();
+        assert_eq!(fs::read_to_string(&file).unwrap(), customized);
+        run(&["generate", "--feature", "daily-report"]).success();
+        let registered = fs::read_to_string(&file).unwrap();
+        assert!(registered.starts_with("# retained user edit\n"));
+        assert!(registered.contains("daily-report"));
+        assert!(project
+            .join(parent)
+            .join("daily_report/service.py")
+            .exists());
+        run(&["generate", "--feature", "daily-report"]).failure();
+        assert_eq!(fs::read_to_string(&file).unwrap(), registered);
+        fs::write(
+            &file,
+            registered.replace("# ruvex:features", "# custom registration"),
+        )
+        .unwrap();
+        run(&["generate", "--feature", "new-item", "--dry-run"]).failure();
+        run(&["generate", "--feature", "new-item"]).failure();
+        assert!(!project.join(parent).join("new_item").exists());
+    }
 }

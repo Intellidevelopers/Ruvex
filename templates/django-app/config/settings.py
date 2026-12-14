@@ -2,6 +2,9 @@ import os
 from pathlib import Path
 
 
+from .features import FEATURE_APPS
+
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 PRODUCTION = os.environ.get("DJANGO_ENV") == "production"
 SECRET_KEY = (
@@ -19,6 +22,7 @@ ROOT_URLCONF = "config.urls"
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.auth",
+    *(package for _, package in FEATURE_APPS),
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

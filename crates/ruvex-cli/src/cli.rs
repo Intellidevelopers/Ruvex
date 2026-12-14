@@ -24,7 +24,7 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Create a framework-specific module in an React, Next.js, Express, NestJS, Fastify or Node CLI project.
+    /// Generate and register a feature in a supported web or CLI project.
     Generate {
         #[arg(long, value_name = "NAME")]
         feature: String,

@@ -1,3 +1,6 @@
+#[path = "python_feature.rs"]
+mod python;
+
 use anyhow::{bail, Context, Result};
 use std::{fs, io::Write, path::Path};
 
@@ -31,6 +34,14 @@ pub struct Changes {
 
 pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     ruvex_core::paths::slug(name)?;
+    if root.join("requirements.txt").is_file() {
+        if let Some(changes) = python::detect_and_generate(root, name, dry_run)? {
+            return Ok(changes);
+        }
+        if !root.join("package.json").is_file() {
+            bail!("expected a Python feature registry from a current Ruvex FastAPI, Django or Flask starter");
+        }
+    }
     let package: serde_json::Value = serde_json::from_slice(
         &fs::read(root.join("package.json")).context("run the generator from the project root")?,
     )?;
@@ -126,7 +137,7 @@ pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes>
         let update = registration(&registry, receiver, &path, &router, &import)?;
         (registry, update)
     } else {
-        bail!("unsupported framework for feature generation");
+        bail!("unsupported project layout for feature generation");
     };
 
     let files: &[(&str, &str)] = if nest {
