@@ -1,6 +1,6 @@
-use super::{insert_registration, project_lock, write_registration, Changes};
+use super::{insert_registration, project_lock, Changes};
 use anyhow::{bail, Context, Result};
-use std::{fs, io::Write, path::Path};
+use std::{fs, path::Path};
 
 pub(super) fn generate(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     const REGISTRY: &str = "src/features/mod.rs";
@@ -51,16 +51,6 @@ pub(super) fn generate(root: &Path, name: &str, dry_run: bool) -> Result<Changes
     if dry_run {
         return Ok(changes);
     }
-    let replacement = write_registration(&file, &updated)?;
-    let mut handler = tempfile::NamedTempFile::new_in(root.join("src/features"))?;
-    handler.write_all(source.as_bytes())?;
-    if fs::read_to_string(&file)? != original {
-        bail!("feature registry changed; retry generation");
-    }
-    handler.persist_noclobber(&dest)?;
-    if let Err(error) = replacement.persist(file) {
-        fs::remove_file(dest)?;
-        return Err(error.error.into());
-    }
+    super::install_handler(&file, &original, &updated, &dest, source)?;
     Ok(changes)
 }

@@ -499,6 +499,9 @@ fn preview_feature_changes_without_project_writes() {
         "gin-api",
         "echo-api",
         "fiber-api",
+        "rust-cli",
+        "go-cli",
+        "python-cli",
         "axum-api",
         "actix-api",
     ] {

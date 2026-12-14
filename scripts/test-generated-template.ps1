@@ -17,6 +17,9 @@ $setup = if ($Offline) { '--offline' } else { '--install' }
 Invoke-Checked $binaryPath @('create', $Template, 'sample-project', $setup, '--no-interactive', '--output', $project)
 Push-Location $project
 try {
+    if ($Template -in @('rust-cli', 'go-cli', 'python-cli')) {
+        Invoke-Checked python @((Join-Path $PSScriptRoot 'test-cli-subcommand.py'), $binaryPath, $Template)
+    }
     if (Test-Path Cargo.toml) {
         $flags = if ($Offline) { @('--offline') } else { @() }
         if ($Template -in @('axum-api', 'actix-api')) {

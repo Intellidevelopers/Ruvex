@@ -134,7 +134,7 @@ npm run build
 
 Initialization creates `src/features/index.ts` and mounts the registered components inside the existing `src/App.tsx`. It preserves the starter counter, your existing components, and other project files. By default the mount goes before a single standalone `</main>`. For a custom layout, place `{/* ruvex:features */}` on its own JSX line at the desired position before running init. A second initialization recognizes the wiring. If a custom registry conflicts, Ruvex reports it for review.
 
-Feature previews work across all fourteen supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+Feature previews work across all seventeen supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
 
 ## Python feature generation
 
@@ -182,3 +182,22 @@ cargo run
 In a second terminal, run `curl "http://127.0.0.1:3000/api/v1/daily-report/preview?title=Weekly+Summary"`. Expect `{"title":"Weekly Summary","slug":"weekly-summary"}`. The starter also provides `/api/v1/example/preview` with the same query.
 
 Edit `src/features/feature_daily_report.rs` to implement your domain handlers. Axum nests a `Router` under the feature prefix. Actix Web mounts a `web::scope` and configures it with `web::ServiceConfig`. Both register modules in `src/features/mod.rs`. Keep the two Ruvex marker comments there for future generation. Older starters without this registry require manual integration.
+
+## Generate CLI subcommands
+
+From the root of a fresh `rust-cli`, `go-cli`, or `python-cli` app built with the development CLI, preview a change and then apply it:
+
+```sh
+ruvex generate --subcommand daily-report --dry-run --json
+ruvex generate --subcommand daily-report
+```
+
+The command creates a handler and registers it in the starter's command list. Run it with the native toolchain:
+
+| Starter | Try the new command | Handler to customize |
+| --- | --- | --- |
+| Rust | `cargo run -- daily-report Ada` | `src/commands/cmd_daily_report.rs` |
+| Go | `go run . daily-report -name Ada` | `cmd_daily_report_command.go` |
+| Python | `python main.py daily-report Ada` | `commands/cmd_daily_report.py` |
+
+The generated handler prints `Hello, Ada!` until you replace its greeting with your command logic. Run the app with `--help` to list registered commands. Keep the registration markers when editing the starter. Projects generated before the command registry was introduced require manual integration.

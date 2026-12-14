@@ -26,8 +26,16 @@ pub struct Cli {
 pub enum Command {
     /// Generate and register a feature in a supported web or CLI project.
     Generate {
+        #[arg(
+            long,
+            value_name = "NAME",
+            required_unless_present = "subcommand",
+            conflicts_with = "subcommand"
+        )]
+        feature: Option<String>,
+        /// Register a subcommand in a Rust, Go or Python CLI starter.
         #[arg(long, value_name = "NAME")]
-        feature: String,
+        subcommand: Option<String>,
         /// Preview file changes without writing them.
         #[arg(long)]
         dry_run: bool,
