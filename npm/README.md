@@ -2,6 +2,8 @@
 
 Generate projects from 20 embedded templates. This package provides the native Ruvex CLI for Windows, macOS and glibc Linux on x64 and ARM64. Node.js 18 or newer launches the matching executable. All six binaries are included so installation needs no postinstall script or additional download.
 
+[Read the Ruvex documentation overview](https://ruvex-livid.vercel.app/docs/overview)
+
 ## Install Ruvex 2.0.1
 
 Install the versioned npm package with the following commands:
