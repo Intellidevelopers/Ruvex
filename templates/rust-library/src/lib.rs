@@ -1,4 +1,5 @@
 mod greeting;
+pub mod modules;
 pub use greeting::greet;
 
 #[cfg(test)]

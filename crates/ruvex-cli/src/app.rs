@@ -764,6 +764,33 @@ pub async fn run(args: Cli) -> Result<()> {
             let root = std::env::current_dir()?;
             let (changes, dry_run, feature) = match command {
                 Command::Generate {
+                    module: Some(name),
+                    dry_run,
+                    ..
+                } => (
+                    crate::feature::component::Kind::Module.generate(&root, &name, dry_run)?,
+                    dry_run,
+                    Some(name),
+                ),
+                Command::Generate {
+                    service: Some(name),
+                    dry_run,
+                    ..
+                } => (
+                    crate::feature::component::Kind::Service.generate(&root, &name, dry_run)?,
+                    dry_run,
+                    Some(name),
+                ),
+                Command::Generate {
+                    command: Some(name),
+                    dry_run,
+                    ..
+                } => (
+                    crate::feature::component::Kind::Command.generate(&root, &name, dry_run)?,
+                    dry_run,
+                    Some(name),
+                ),
+                Command::Generate {
                     subcommand: Some(name),
                     dry_run,
                     ..

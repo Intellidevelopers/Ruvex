@@ -14,3 +14,12 @@ go run .
 ```sh
 go test ./...
 ```
+
+## Generate a service
+
+```sh
+ruvex generate --service daily-report --dry-run
+ruvex generate --service daily-report
+```
+
+Customize `internal/services/daily_report_service.go`. Start the app with `go run .` and request `GET /api/v1/daily-report`. The starter response is `{"service":"daily-report"}`.

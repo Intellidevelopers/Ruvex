@@ -72,7 +72,7 @@ npm run build
 
 Initialization creates `src/features/index.ts` and mounts the registered components inside the existing `src/App.tsx`. It preserves the starter counter, your existing components, and other project files. By default the mount goes before a single standalone `</main>`. For a custom layout, place `{/* ruvex:features */}` on its own JSX line at the desired position before running init. A second initialization recognizes the wiring. If a custom registry conflicts, Ruvex reports it for review.
 
-Feature previews work across all seventeen supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+Feature previews work across all twenty supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
 
 ## Python feature generation
 
@@ -139,3 +139,15 @@ The command creates a handler and registers it in the starter's command list. Ru
 | Python | `python main.py daily-report Ada` | `commands/cmd_daily_report.py` |
 
 The generated handler prints `Hello, Ada!` until you replace its greeting with your command logic. Run the app with `--help` to list registered commands. Keep the registration markers when editing the starter. Projects generated before the command registry was introduced require manual integration.
+
+## Library modules, Go services and Tauri commands
+
+Run the generator from the root of an app created with the development CLI. Each command accepts `--dry-run --json` to preview the handler and registry paths before writing.
+
+| Starter | Generate | Use the result |
+| --- | --- | --- |
+| `rust-library` | `ruvex generate --module daily-report` | Call `modules::daily_report::greet("Ada")` via the library crate. |
+| `go-service` | `ruvex generate --service daily-report` | Run `go run .` and request `GET /api/v1/daily-report`. |
+| `tauri-app` | `ruvex generate --command daily-report` | Import `invoke` from `@tauri-apps/api/core` and call `await invoke("daily_report")` inside the desktop app. |
+
+Rust module and Tauri command identifiers use underscores. Go service URLs keep the original hyphens. Edit the generated source to implement the domain behavior. Preserve the marker comments in the registry so additional components can be registered. Older projects need the corresponding starter registry before using these generators.

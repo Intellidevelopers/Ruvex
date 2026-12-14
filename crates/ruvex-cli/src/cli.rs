@@ -24,14 +24,19 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    /// Generate and register a feature in a supported web or CLI project.
+    /// Generate and register a component in a supported Ruvex project.
+    #[command(group(clap::ArgGroup::new("generator").required(true).args(["feature", "subcommand", "module", "service", "command"])))]
     Generate {
-        #[arg(
-            long,
-            value_name = "NAME",
-            required_unless_present = "subcommand",
-            conflicts_with = "subcommand"
-        )]
+        /// Export a public module from a Rust library.
+        #[arg(long, value_name = "NAME")]
+        module: Option<String>,
+        /// Register an HTTP service in a Go service project.
+        #[arg(long, value_name = "NAME")]
+        service: Option<String>,
+        /// Register an IPC command in a Tauri application.
+        #[arg(long, value_name = "NAME")]
+        command: Option<String>,
+        #[arg(long, value_name = "NAME")]
         feature: Option<String>,
         /// Register a subcommand in a Rust, Go or Python CLI starter.
         #[arg(long, value_name = "NAME")]

@@ -1,5 +1,7 @@
 #[path = "cli_subcommand.rs"]
 mod cli_subcommand;
+#[path = "component.rs"]
+pub mod component;
 #[path = "go_feature.rs"]
 mod go;
 #[path = "python_feature.rs"]
@@ -46,6 +48,9 @@ pub fn create_subcommand(root: &Path, name: &str, dry_run: bool) -> Result<Chang
 
 pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     ruvex_core::paths::slug(name)?;
+    if let Some(kind) = component::Kind::detect(root) {
+        return kind.generate(root, name, dry_run);
+    }
     if let Some(changes) = cli_subcommand::generate(root, name, dry_run)? {
         return Ok(changes);
     }
