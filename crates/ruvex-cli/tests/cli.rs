@@ -499,6 +499,8 @@ fn preview_feature_changes_without_project_writes() {
         "gin-api",
         "echo-api",
         "fiber-api",
+        "axum-api",
+        "actix-api",
     ] {
         let project = root.path().join(id);
         command(&home)

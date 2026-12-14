@@ -2,6 +2,7 @@ use axum::{routing::get, Router};
 
 pub fn router() -> Router {
     Router::new()
+        .merge(crate::features::router())
         .route("/health", get(health))
         .route("/slug/{title}", get(slug))
 }

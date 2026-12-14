@@ -134,7 +134,7 @@ npm run build
 
 Initialization creates `src/features/index.ts` and mounts the registered components inside the existing `src/App.tsx`. It preserves the starter counter, your existing components, and other project files. By default the mount goes before a single standalone `</main>`. For a custom layout, place `{/* ruvex:features */}` on its own JSX line at the desired position before running init. A second initialization recognizes the wiring. If a custom registry conflicts, Ruvex reports it for review.
 
-Feature previews work across all twelve supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+Feature previews work across all fourteen supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
 
 ## Python feature generation
 
@@ -167,3 +167,18 @@ go run .
 Each starter registers its health and slug handlers from `internal/features/core/`. A new feature gets its own Go package with route handlers, a service and a service test. For `daily-report`, the package is `internal/features/dailyreport/`. Ruvex reads the import path from your project's `go.mod` and registers the package in `internal/api/router.go` using a Gin router group, Echo v4 group, or Fiber v2 router.
 
 Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` on the running server. The example returns `{"title":"Weekly Summary","slug":"weekly-summary"}` without storing data. Dashes are preserved in URLs and removed from package names. A conflicting package name stops generation. Use `--dry-run --json` to preview created and edited files. The updated starter registry is required.
+
+## Rust API features
+
+Inside an Axum or Actix Web app created with the development CLI, preview and register a feature:
+
+```sh
+ruvex generate --feature daily-report --dry-run
+ruvex generate --feature daily-report
+cargo test
+cargo run
+```
+
+In a second terminal, run `curl "http://127.0.0.1:3000/api/v1/daily-report/preview?title=Weekly+Summary"`. Expect `{"title":"Weekly Summary","slug":"weekly-summary"}`. The starter also provides `/api/v1/example/preview` with the same query.
+
+Edit `src/features/feature_daily_report.rs` to implement your domain handlers. Axum nests a `Router` under the feature prefix. Actix Web mounts a `web::scope` and configures it with `web::ServiceConfig`. Both register modules in `src/features/mod.rs`. Keep the two Ruvex marker comments there for future generation. Older starters without this registry require manual integration.

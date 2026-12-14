@@ -19,8 +19,16 @@ Push-Location $project
 try {
     if (Test-Path Cargo.toml) {
         $flags = if ($Offline) { @('--offline') } else { @() }
+        if ($Template -in @('axum-api', 'actix-api')) {
+            Invoke-Checked cargo (@('test', '--all-targets') + $flags)
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report', '--dry-run')
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+        }
         Invoke-Checked cargo (@('build', '--all-targets') + $flags)
         Invoke-Checked cargo (@('test', '--all-targets') + $flags)
+        if ($Template -in @('axum-api', 'actix-api')) {
+            Invoke-Checked python @((Join-Path $PSScriptRoot 'test-rust-feature.py'))
+        }
     } elseif (Test-Path go.mod) {
         $env:GOTOOLCHAIN = 'local'
         if ($Offline) { $env:GOPROXY = 'off' }

@@ -2,6 +2,8 @@
 mod go;
 #[path = "python_feature.rs"]
 mod python;
+#[path = "rust_feature.rs"]
+mod rust;
 
 use anyhow::{bail, Context, Result};
 use std::{fs, io::Write, path::Path};
@@ -36,6 +38,9 @@ pub struct Changes {
 
 pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     ruvex_core::paths::slug(name)?;
+    if root.join("Cargo.toml").is_file() && root.join("src/features/mod.rs").is_file() {
+        return rust::generate(root, name, dry_run);
+    }
     if root.join("go.mod").is_file() && root.join("internal/api/router.go").is_file() {
         return go::generate(root, name, dry_run);
     }
