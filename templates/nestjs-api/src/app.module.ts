@@ -1,6 +1,12 @@
 import { Module } from "@nestjs/common";
-import { HealthController } from "./health.controller";
-import { SlugController } from "./slug.controller";
+import { HealthModule } from "./modules/health/health.module";
+import { SlugModule } from "./modules/slug/slug.module";
 
-@Module({ controllers: [HealthController, SlugController] })
+@Module({
+  imports: [
+    HealthModule,
+    SlugModule,
+    // ruvex:modules
+  ],
+})
 export class AppModule {}

@@ -14,7 +14,7 @@ ring = "0.17"
 sha2.workspace = true
 hex.workspace = true
 tempfile.workspace = true
-ruvex-core = { path = "../ruvex-core", version = "1.0.0" }
+ruvex-core = { path = "../ruvex-core", version = "2.0.0" }
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]

@@ -1,9 +1,11 @@
 .git
 .env
-.venv
-__pycache__
+.env.*
+!.env.example
 node_modules
 dist
 target
+.venv
+__pycache__
 db.sqlite3
 *.log

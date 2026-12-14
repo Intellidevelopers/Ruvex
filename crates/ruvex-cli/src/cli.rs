@@ -24,6 +24,11 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
+    /// Create a framework-specific module in an Express, NestJS, Fastify or Node CLI project.
+    Generate {
+        #[arg(long, value_name = "NAME")]
+        feature: String,
+    },
     /// Generate a project from an embedded or registered template.
     Create {
         template: Option<String>,

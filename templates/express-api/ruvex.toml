@@ -1,5 +1,5 @@
 manifest_version = 1
-next_steps = ["npm install", "npm run dev"]
+next_steps = ["{{ package_manager }} install", "{{ package_manager }} run dev"]
 
 [template]
 id = "express-api"
@@ -8,3 +8,53 @@ description = "Node.js REST API with routes, controllers, models and HTTP tests.
 version = "1.0.0"
 language = "TypeScript"
 
+[[variables]]
+name = "package_manager"
+type = "select"
+description = "Which package manager do you prefer?"
+default = "npm"
+choices = ["npm", "yarn"]
+
+[[variables]]
+name = "database"
+type = "select"
+description = "Which database will you use?"
+default = "none"
+choices = ["none", "mongodb", "postgresql"]
+
+[[variables]]
+name = "docker"
+type = "boolean"
+description = "Include Docker configuration?"
+default = false
+
+[[variables]]
+name = "documentation"
+type = "select"
+description = "Which API documentation do you want?"
+default = "none"
+choices = ["none", "swagger", "postman"]
+
+[render.include_when."Dockerfile"]
+variable = "docker"
+equals = true
+
+[render.include_when.".dockerignore"]
+variable = "docker"
+equals = true
+
+[render.include_when."openapi.json"]
+variable = "documentation"
+equals = "swagger"
+
+[render.include_when."docs-server.cjs"]
+variable = "documentation"
+equals = "swagger"
+
+[render.include_when."postman.json"]
+variable = "documentation"
+equals = "postman"
+
+[render.include_when."compose.yaml"]
+variable = "docker"
+equals = true

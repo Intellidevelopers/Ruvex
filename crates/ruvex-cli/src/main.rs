@@ -1,5 +1,6 @@
 mod app;
 mod cli;
+mod feature;
 mod terminal;
 mod updater;
 

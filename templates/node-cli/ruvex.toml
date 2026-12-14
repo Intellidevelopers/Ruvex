@@ -1,5 +1,5 @@
 manifest_version = 1
-next_steps = ["npm test", "npm start"]
+next_steps = ["{{ package_manager }} test", "{{ package_manager }} start"]
 
 [template]
 id = "node-cli"
@@ -9,8 +9,16 @@ version = "1.0.0"
 language = "JavaScript"
 default_project_name = "my-project"
 
-[variables.ci_trigger]
+[[variables]]
+name = "package_manager"
 type = "select"
-prompt = "When should CI run?"
-options = ["push and pull request", "pull request only"]
+description = "Which package manager do you prefer?"
+default = "npm"
+choices = ["npm", "yarn"]
+
+[[variables]]
+name = "ci_trigger"
+type = "select"
+description = "When should CI run?"
 default = "push and pull request"
+choices = ["push and pull request", "pull request only"]

@@ -9,3 +9,13 @@ Optional `next_steps` is a top-level array of MiniJinja strings. `[render]` can 
 Use `[[variables]]` with `name`, `type`, optional `description`, `default`, `required`, `choices`, `pattern`, `min`, `max`, and `when = { variable = "earlier_name", equals = ... }`. Supported types are `string`, `number`, `boolean`, `select`, `multiselect`, `password`, `path`, `email`, `url`, and `confirmation`. Password defaults are prohibited. The render context is a flat map containing `project_name` and active variable names. Rendering is strict: missing values cause an error.
 
 Optional `[[hooks]]` specify `command`, `args`, and `timeout_seconds`. Hooks are not executed when validating, registering, downloading, or generating unless individually approved through `--run-hooks`.
+
+### Conditional output files
+
+Map a template-relative filename to a variable and value under `render.include_when`. Ruvex includes the file only when the resolved value matches. For example, this rule pairs a boolean Docker prompt with its Dockerfile:
+
+```toml
+[render.include_when."Dockerfile"]
+variable = "docker"
+equals = true
+```

@@ -56,6 +56,7 @@ fn project_default() -> String {
 pub struct Render {
     pub exclude: Vec<String>,
     pub binary: Vec<String>,
+    pub include_when: BTreeMap<String, Condition>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -165,6 +166,12 @@ impl Manifest {
             }
             if var.kind == Kind::Password && var.default.is_some() {
                 bail!("password variables cannot contain stored defaults");
+            }
+        }
+        for (path, rule) in &self.render.include_when {
+            ruvex_core::paths::safe_relative(path)?;
+            if !names.contains(&rule.variable) {
+                bail!("conditional file {path} references an unknown variable");
             }
         }
         for hook in &self.hooks {

@@ -15,3 +15,34 @@ Use `ruvex registry browse NAME --limit 20 --offset 20 --category api --tag rust
 
 The optional config.toml keys `cache_dir` and `template_dir` accept absolute directories. Git registrations and updates store new managed snapshots in template_dir, which defaults to the git subdirectory of the effective cache directory. Existing registrations keep their recorded paths. The interactive template chooser initially selects default_template when it is available.
 Version history is newest first. Use `ruvex registry versions NAME TEMPLATE --limit 10 --offset 10` for subsequent pages. Creation and download request the exact pinned version.
+
+## Node.js project setup (source build)
+
+After selecting Express, Fastify or NestJS, answer the project name, package manager, database, Docker and documentation questions. Choose npm or Yarn, MongoDB or PostgreSQL (or none), and Swagger UI or a Postman collection (or none). Generate offline to defer installation. Online installation resolves compatible versions from the manifest and creates the selected manager's lockfile. Configure your own database credentials through DATABASE_URL.
+
+```sh
+ruvex create express-api inventory --no-interactive --install --var package_manager=npm --var database=mongodb --var docker=true --var documentation=swagger
+cd inventory
+npm test
+npm run docs
+```
+
+Docker-enabled projects include a multi-stage Dockerfile and compose.yaml for the API and selected database. For PostgreSQL, set a URL-safe POSTGRES_PASSWORD in .env before starting Compose. Run `docker compose up --build` from the generated directory. Swagger UI runs on http://127.0.0.1:8081. With Postman selected, import the generated postman.json instead. Run the API in another terminal after configuring the database. Express stores tasks in the selected database. NestJS and Fastify verify database connectivity during startup. The standalone Node CLI offers the package manager choice.
+
+## Generate an Express feature
+
+From the project directory containing `src/app.ts`, run:
+
+```sh
+ruvex generate --feature reports
+```
+
+This creates eight TypeScript files in `src/modules/reports/`. The routes connect the controller to HTTP. Validation checks request bodies against the schema constraints. The service uses the repository interface, and the types file defines the input and entity shapes. Edit these files together as the feature grows.
+
+After rebuilding and starting the app, send a JSON body such as `{"name":"Weekly summary"}` to `POST /api/v1/reports`. A valid request returns 201 with the new record. Use `GET /api/v1/reports` to list records and `GET /health` to check the server. The generated repository stores records for the lifetime of the app instance. Supply a persistent repository for durable data.
+
+Existing module directories are protected. Fresh Express projects register the starter module and new features together in `src/modules/index.ts`. In an older Express app without that registry, place a single `// ruvex:routes` marker inside `createApp` before the fallback handler.
+
+## NestJS, Fastify and Node CLI features
+
+Use `ruvex generate --feature reports` in a project created with the corresponding template. NestJS registers a feature module with its controller and service in AppModule. Fastify registers a prefixed plugin. Both HTTP features serve GET and POST at `/api/v1/reports` using in-memory storage. In a Node CLI project, the same command adds an ES module to the command registry. Run it with `node src/index.js reports hello`. These generators use the registration markers included in the fresh templates.

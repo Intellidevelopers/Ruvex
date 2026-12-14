@@ -1,5 +1,7 @@
 name: Prepare release artifacts
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -130,6 +132,10 @@ jobs:
           test "$("$cli" --version)" = "ruvex $version"
           "$cli" create rust-cli smoke --offline --no-interactive --output "$prefix/smoke"
           test -s "$prefix/smoke/Cargo.toml"
+          for template in express-api nestjs-api fastify-api node-cli; do
+            "$cli" create "$template" sample --offline --no-interactive --output "$prefix/$template"
+            (cd "$prefix/$template" && "$cli" generate --feature reports && npm install && npm test)
+          done
           (cd archives && sha256sum "$(basename "$tarball")" > "$(basename "$tarball").sha256")
       - name: Publish tag and verified downloads on GitHub Releases
         env:

@@ -1,0 +1,41 @@
+{
+  "info": {
+    "name": "{{ project_name }}",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET /health",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:3000/health",
+        "header": []
+      }
+    },
+    {
+      "name": "GET /api/v1/tasks",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:3000/api/v1/tasks",
+        "header": []
+      }
+    },
+    {
+      "name": "POST /api/v1/tasks",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:3000/api/v1/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Example\"}"
+        }
+      }
+    }
+  ]
+}

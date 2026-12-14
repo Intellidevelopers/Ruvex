@@ -7,5 +7,5 @@ description.workspace = true
 
 [dependencies]
 command-group.workspace = true
-ruvex-core = { path = "../ruvex-core", version = "1.0.0" }
+ruvex-core = { path = "../ruvex-core", version = "2.0.0" }
 anyhow.workspace = true

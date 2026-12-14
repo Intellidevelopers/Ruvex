@@ -21,6 +21,6 @@ sha2.workspace = true
 hex.workspace = true
 uuid.workspace = true
 semver.workspace = true
-ruvex-core = { path = "../ruvex-core", version = "1.0.0" }
+ruvex-core = { path = "../ruvex-core", version = "2.0.0" }
 clap.workspace = true
 reqwest.workspace = true

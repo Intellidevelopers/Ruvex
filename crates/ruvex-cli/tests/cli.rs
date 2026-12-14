@@ -321,3 +321,112 @@ fn doctor_skips_network_and_supports_quiet_output() {
         .success()
         .stdout("");
 }
+
+#[test]
+fn node_setup_options_and_feature_registration() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("home");
+    let destination = root.path().join("service");
+    command(&home)
+        .args([
+            "create",
+            "express-api",
+            "service",
+            "--offline",
+            "--no-interactive",
+            "--var",
+            "database=postgresql",
+            "--var",
+            "documentation=postman",
+            "--var",
+            "docker=false",
+            "--var",
+            "package_manager=yarn",
+            "--output",
+        ])
+        .arg(&destination)
+        .assert()
+        .success();
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(destination.join("package.json")).unwrap()).unwrap();
+    assert!(manifest["dependencies"]["pg"].is_string());
+    assert!(manifest["dependencies"]["mongodb"].is_null());
+    assert!(destination.join("postman.json").is_file());
+    assert!(!destination.join("openapi.json").exists());
+    assert!(!destination.join("Dockerfile").exists());
+
+    let run = |args: &[&str]| command(&home).current_dir(&destination).args(args).assert();
+    let original_app = fs::read_to_string(destination.join("src/app.ts")).unwrap();
+    for dir in ["controllers", "routes", "middleware", "models", "services"] {
+        assert!(!destination.join("src").join(dir).exists());
+    }
+    run(&["endpoint", "sample"]).failure();
+    run(&["generate", "--feature", "../sample"]).failure();
+    run(&["generate", "--feature", "live-chat"]).success();
+    let module = destination.join("src/modules/live-chat");
+    assert_eq!(fs::read_dir(&module).unwrap().count(), 8);
+    for kind in [
+        "controller",
+        "interface",
+        "repository",
+        "routes",
+        "schema",
+        "services",
+        "types",
+        "validation",
+    ] {
+        assert!(destination
+            .join("src/modules/tasks")
+            .join(format!("tasks.{kind}.ts"))
+            .is_file());
+        assert!(module.join(format!("live-chat.{kind}.ts")).is_file());
+    }
+    let app = fs::read_to_string(destination.join("src/app.ts")).unwrap();
+    assert_eq!(app, original_app);
+    let index = fs::read_to_string(destination.join("src/modules/index.ts")).unwrap();
+    assert!(index.contains("router.use(\"/live-chat\","));
+    run(&["generate", "--feature", "live-chat"]).failure();
+    assert_eq!(
+        app,
+        fs::read_to_string(destination.join("src/app.ts")).unwrap()
+    );
+}
+
+#[test]
+fn registers_features_with_each_native_module_system() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for (id, registry, suffix) in [
+        ("nestjs-api", "src/app.module.ts", "module.ts"),
+        ("fastify-api", "src/app.ts", "plugin.ts"),
+        ("node-cli", "src/modules/index.js", "command.js"),
+    ] {
+        let project = root.path().join(id);
+        command(&home)
+            .args([
+                "create",
+                id,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let generate = || {
+            command(&home)
+                .current_dir(&project)
+                .args(["generate", "--feature", "daily-report"])
+                .assert()
+        };
+        generate().success();
+        assert!(project
+            .join(format!("src/modules/daily-report/daily-report.{suffix}"))
+            .is_file());
+        let registered = fs::read(project.join(registry)).unwrap();
+        assert!(String::from_utf8_lossy(&registered).contains("daily-report"));
+        generate().failure();
+        assert_eq!(registered, fs::read(project.join(registry)).unwrap());
+    }
+}

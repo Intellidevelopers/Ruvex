@@ -1,0 +1,24 @@
+{
+  "info": {
+    "name": "{{ project_name }}",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET /health",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:3000/health",
+        "header": []
+      }
+    },
+    {
+      "name": "GET /slug",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:3000/slug?title=First%20Project",
+        "header": []
+      }
+    }
+  ]
+}

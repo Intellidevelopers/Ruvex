@@ -105,6 +105,14 @@ pub fn generate_with_options(
             .to_str()
             .context("template path is not UTF-8")?
             .replace('\\', "/");
+        if manifest
+            .render
+            .include_when
+            .get(&path_text)
+            .is_some_and(|rule| values.get(&rule.variable) != Some(&rule.equals))
+        {
+            continue;
+        }
         let rendered_path = ruvex_template::render(&path_text, values)?;
         ruvex_core::paths::safe_relative(&rendered_path)?;
         let target = output.join(rendered_path);

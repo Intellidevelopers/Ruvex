@@ -2,16 +2,31 @@
 
 Start building. Skip the boilerplate. Ruvex generates application source, tests and configuration from 20 embedded templates. You can also register a local directory, pin an HTTPS Git template to a commit, or generate from a registry release. Built-in generation works offline and requires no account.
 
-## Install Ruvex 1.0.0
+## Install Ruvex 2.0.0
 
-Ruvex 1.0.0 is live on [npm](https://www.npmjs.com/package/@intellidevelopers/ruvex/v/1.0.0) and [GitHub Releases](https://github.com/Intellidevelopers/Ruvex/releases/tag/v1.0.0). With Node.js and npm installed, run:
+Install the versioned npm package with the following commands:
 
 ```sh
-npm install --global @intellidevelopers/ruvex@1.0.0
+npm install --global @intellidevelopers/ruvex@2.0.0
 ruvex --version
 ```
 
-The expected output is `ruvex 1.0.0`. The CLI supports Node.js 18 or newer. Use **Node.js 22 or newer** for the Express project below.
+The expected output is `ruvex 2.0.0`. The CLI supports Node.js 18 or newer. Use **Node.js 22 or newer** for the Express project below.
+
+## Modular monolith projects
+
+Run `ruvex generate --feature reports` from the generated project root. Each feature lives under `src/modules/reports/` and registers with the application in the same command.
+
+| Template | What gets registered | How to use it |
+| --- | --- | --- |
+| Express | Router, controller, service, repository, interface, types, schema and validation | GET or POST /api/v1/reports |
+| NestJS | Feature module with a decorated controller and injectable service | GET or POST /api/v1/reports |
+| Fastify | Encapsulated plugin with validation, service and repository | GET or POST /api/v1/reports |
+| Node CLI | ES module command in the command dispatcher | node src/index.js reports hello |
+
+The generated API collection accepts a JSON object such as `{"name":"Weekly summary"}`. POST returns the record with its ID. GET lists the records created during that app instance. Connect a persistent repository before using these sample collections for durable data.
+
+Use a fresh v2 template for the matching module registry. Existing v1 projects keep their current source layout when the CLI is upgraded. Feature generation refuses to overwrite an existing module.
 
 ## Launch the interactive menu
 
@@ -30,6 +45,7 @@ Start in a directory where `inventory-api` does not already exist. After install
 ```sh
 ruvex create express-api inventory-api --install --no-interactive
 cd inventory-api
+ruvex generate --feature reports
 npm test
 npm start
 ```
@@ -46,7 +62,7 @@ Expect `{ status: 'ok' }`. You can also open `http://localhost:3000/health` in a
 
 ## Other installation options
 
-Standalone archives include the native executable for Windows, macOS or glibc Linux on x64 and ARM64. Download the archive and matching SHA-256 file for your platform from [GitHub Releases](https://github.com/Intellidevelopers/Ruvex/releases/tag/v1.0.0), verify the digest, extract the executable and add its directory to PATH.
+Standalone archives include the native executable for Windows, macOS or glibc Linux on x64 and ARM64. Download the archive and matching SHA-256 file for your platform from [GitHub Releases](https://github.com/Intellidevelopers/Ruvex/releases/tag/v2.0.0), verify the digest, extract the executable and add its directory to PATH.
 
 From a source checkout with Rust and the platform linker installed, use `cargo install --locked --path crates/ruvex-cli`. Run `ruvex list --offline` to check the embedded catalog.
 

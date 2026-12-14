@@ -16,20 +16,20 @@ Commit the reviewed source and workflow to the default branch. Wait for CI, temp
 
 ```sh
 git status --short
-git tag -a v1.0.0 -m "Ruvex 1.0.0"
-git push origin v1.0.0
+git tag -a v2.0.0 -m "Ruvex 2.0.0"
+git push origin v2.0.0
 ```
 
-In **Actions → Prepare release artifacts → Run workflow**, select the **v1.0.0 tag**. A dispatch against a branch only prepares workflow artifacts. A dispatch against a matching version tag also runs the protected public-release job. Review any environment approval request.
+Pushing the version tag starts the release workflow. Monitor Prepare release artifacts in GitHub Actions and review any release-environment approval request.
 
 The workflow builds six standalone archives, checksums, Debian packages and distribution manifests. It verifies archive checksums, extracts each binary, packs npm, installs that exact tarball on Linux, checks the version and generates an offline project. The resulting GitHub Release includes the scoped npm tarball and its SHA-256 file. Verify the release is visible while signed out and download the files from the intended repository.
 
 ## Publish the exact npm tarball
 
-Download `intellidevelopers-ruvex-1.0.0.tgz` and its `.sha256` file from the GitHub Release into a clean directory. Verify them in PowerShell:
+Download `intellidevelopers-ruvex-2.0.0.tgz` and its `.sha256` file from the GitHub Release into a clean directory. Verify them in PowerShell:
 
 ```powershell
-$file = 'intellidevelopers-ruvex-1.0.0.tgz'
+$file = 'intellidevelopers-ruvex-2.0.0.tgz'
 $expected = ((Get-Content "$file.sha256" -Raw).Trim() -split '\s+')[0]
 if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
 tar -tf $file
@@ -40,8 +40,8 @@ Check the archive contains the launcher, six native executables, README, license
 ```sh
 npm login --registry=https://registry.npmjs.org/
 npm whoami --registry=https://registry.npmjs.org/
-npm publish ./intellidevelopers-ruvex-1.0.0.tgz --access public --dry-run
-npm publish ./intellidevelopers-ruvex-1.0.0.tgz --access public --registry=https://registry.npmjs.org/
+npm publish ./intellidevelopers-ruvex-2.0.0.tgz --access public --dry-run
+npm publish ./intellidevelopers-ruvex-2.0.0.tgz --access public --registry=https://registry.npmjs.org/
 ```
 
 Publish the downloaded tarball. A source checkout of the npm directory has no bundled binaries until release preparation completes. Keep the second-factor code and npm credentials out of source, issues and chat.
@@ -52,14 +52,14 @@ In a new directory, use a clean npm cache and pin the exact version. The first n
 
 ```powershell
 $cache = Join-Path ([IO.Path]::GetTempPath()) ("ruvex-npm-" + [guid]::NewGuid())
-npm view @intellidevelopers/ruvex@1.0.0 version dist.integrity --registry=https://registry.npmjs.org/
-npm exec --cache $cache --yes --package=@intellidevelopers/ruvex@1.0.0 -- ruvex --version
-npm exec --cache $cache --yes --package=@intellidevelopers/ruvex@1.0.0 -- ruvex create rust-cli hello --offline --no-interactive
+npm view @intellidevelopers/ruvex@2.0.0 version dist.integrity --registry=https://registry.npmjs.org/
+npm exec --cache $cache --yes --package=@intellidevelopers/ruvex@2.0.0 -- ruvex --version
+npm exec --cache $cache --yes --package=@intellidevelopers/ruvex@2.0.0 -- ruvex create rust-cli hello --offline --no-interactive
 cd hello
 cargo test
 ```
 
-Verify a fresh install on Windows, macOS and Linux before announcing support. Global users can install the pinned version with `npm install --global @intellidevelopers/ruvex@1.0.0`. Use npm to upgrade or uninstall that installation.
+Verify a fresh install on Windows, macOS and Linux before announcing support. Global users can install the pinned version with `npm install --global @intellidevelopers/ruvex@2.0.0`. Use npm to upgrade or uninstall that installation.
 
 ## Recovery and subsequent releases
 

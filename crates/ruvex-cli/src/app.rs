@@ -169,6 +169,11 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
         remote_source,
         install,
     } = options;
+    let name = if interactive && name.is_none() && template.is_none() {
+        Some(terminal::input("What is your project name?", "my-project")?)
+    } else {
+        name
+    };
     let template = match template {
         Some(v) => v,
         None if interactive => {
@@ -220,9 +225,10 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
     }
     let name = match name {
         Some(v) => v,
-        None if interactive => {
-            terminal::input("Project name", &manifest.template.default_project_name)?
-        }
+        None if interactive => terminal::input(
+            "What is your project name?",
+            &manifest.template.default_project_name,
+        )?,
         None => bail!("provide a project name"),
     };
     let mut supplied = BTreeMap::new();
@@ -352,6 +358,10 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
         .iter()
         .map(|s| ruvex_template::render(s, &values))
         .collect::<Result<_>>()?;
+    let manager = values
+        .get("package_manager")
+        .and_then(Value::as_str)
+        .unwrap_or("npm");
     let setup = if builtin {
         Setup::detect(&source.root)
     } else {
@@ -380,7 +390,10 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
     };
     let show_stages = interactive && !quiet && !json_output;
     if show_stages {
-        eprintln!();
+        eprintln!(
+            "\n{} Scaffolding your project…",
+            console::style("◇").for_stderr().cyan()
+        );
     }
     let result = ruvex_generator::generate_with_options(
         &source.root,
@@ -407,7 +420,12 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
     };
     if install {
         let setup = setup.context("missing setup method")?;
-        let message = format!("Setting up dependencies with {}…", setup.label());
+        let label = if matches!(setup, Setup::Npm) {
+            manager
+        } else {
+            setup.label()
+        };
+        let message = format!("Resolving versions and installing dependencies with {label}…");
         if show_stages {
             eprintln!("{} {message}", console::style("◇").for_stderr().cyan());
         }
@@ -422,7 +440,7 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
             }
             None
         };
-        let result = setup.run(&absolute);
+        let result = setup.run(&absolute, manager);
         if let Some(spinner) = progress {
             spinner.finish_and_clear();
         }
@@ -434,7 +452,10 @@ fn generate(config: &Config, options: CreateOptions) -> Result<()> {
         steps.retain(|step| {
             !matches!(
                 step.as_str(),
-                "npm install" | "go mod tidy" | "python -m pip install -r requirements.txt"
+                "npm install"
+                    | "yarn install"
+                    | "go mod tidy"
+                    | "python -m pip install -r requirements.txt"
             )
         });
         if matches!(setup, Setup::Python) {
@@ -522,7 +543,7 @@ impl Setup {
         }
     }
 
-    fn run(&self, directory: &Path) -> Result<()> {
+    fn run(&self, directory: &Path, manager: &str) -> Result<()> {
         let invoke = |program: &Path, args: &[&str]| -> Result<()> {
             let output = std::process::Command::new(program)
                 .args(args)
@@ -540,6 +561,7 @@ impl Setup {
             Ok(())
         };
         match self {
+            Self::Npm if manager == "yarn" => install_yarn(directory),
             Self::Npm => install_dependencies(directory),
             Self::Tauri => {
                 install_dependencies(directory)?;
@@ -574,6 +596,40 @@ impl Setup {
             }
         }
     }
+}
+
+fn install_yarn(directory: &Path) -> Result<()> {
+    #[cfg(windows)]
+    let mut command = {
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let entry = std::env::split_paths(&path)
+            .filter(|dir| dir.is_absolute())
+            .flat_map(|dir| {
+                [
+                    dir.join("node_modules/yarn/bin/yarn.js"),
+                    dir.join("node_modules/corepack/dist/yarn.js"),
+                ]
+            })
+            .find(|path| path.is_file())
+            .context("install Yarn or enable Corepack, then run yarn install in the project")?;
+        let mut cmd = std::process::Command::new("node");
+        cmd.arg(entry);
+        cmd
+    };
+    #[cfg(not(windows))]
+    let mut command = std::process::Command::new("yarn");
+    let output = command
+        .arg("install")
+        .current_dir(directory)
+        .output()
+        .context("cannot start Yarn; install it and run yarn install in the generated project")?;
+    if !output.status.success() {
+        bail!(
+            "yarn install failed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(())
 }
 
 fn install_dependencies(directory: &Path) -> Result<()> {
@@ -701,7 +757,15 @@ pub async fn run(args: Cli) -> Result<()> {
                     json!({"usage":"ruvex <COMMAND>","help":"ruvex --help","quick_start":["ruvex list","ruvex create rust-cli my-project"]})
                 );
             } else if !args.quiet {
-                println!("RUVEX 1.0.0 — Start building. Skip the boilerplate.\nUsage: ruvex <COMMAND>\nQuick start: ruvex list | ruvex create rust-cli my-project\nRun ruvex --help for all commands.");
+                println!("RUVEX {} — Start building. Skip the boilerplate.\nUsage: ruvex <COMMAND>\nQuick start: ruvex list | ruvex create rust-cli my-project\nRun ruvex --help for all commands.", env!("CARGO_PKG_VERSION"));
+            }
+        }
+        Some(Command::Generate { feature }) => {
+            crate::feature::create_feature(&std::env::current_dir()?, &feature)?;
+            if args.json {
+                println!("{}", json!({"feature":feature}));
+            } else if !args.quiet {
+                println!("Created src/modules/{feature}");
             }
         }
         Some(Command::List)

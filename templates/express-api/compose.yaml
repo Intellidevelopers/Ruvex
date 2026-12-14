@@ -1,0 +1,36 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+{% if database == "mongodb" %}      DATABASE_URL: mongodb://database:27017/{{ project_name }}
+{% elif database == "postgresql" %}      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}/{{ project_name }}
+{% endif %}{% if database != "none" %}    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+{% if database == "mongodb" %}    image: mongo:8.0
+    volumes:
+      - data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1}).ok"]
+{% else %}    image: postgres:17
+    environment:
+      POSTGRES_DB: "{{ project_name }}"
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "app", "-d", "{{ project_name }}"]
+{% endif %}      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  data:
+{% endif %}
