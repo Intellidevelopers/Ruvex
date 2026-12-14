@@ -1,6 +1,6 @@
 import unittest
 
-from config.estimates import estimate
+from apps.core.estimates import estimate
 
 
 class EstimateTests(unittest.TestCase):

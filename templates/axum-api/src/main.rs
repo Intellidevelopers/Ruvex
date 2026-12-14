@@ -1,3 +1,4 @@
+mod features;
 mod routes;
 mod slug;
 

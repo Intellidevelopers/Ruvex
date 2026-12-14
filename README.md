@@ -13,9 +13,36 @@ ruvex --version
 
 The expected output is `ruvex 2.0.0`. The CLI supports Node.js 18 or newer. Use **Node.js 22 or newer** for the Express project below.
 
+## Built-in templates
+
+Use the template ID with `ruvex create <template-id> <project-name>`. For example, `ruvex create go-cli inventory-tool --offline` generates a Go command-line project. Run `ruvex list --offline` to see the catalog in your terminal.
+
+| Template ID | Language | Project |
+| --- | --- | --- |
+| `actix-api` | Rust | Actix API |
+| `axum-api` | Rust | Axum API |
+| `django-app` | Python | Django application |
+| `echo-api` | Go | Echo API |
+| `express-api` | TypeScript | Express API |
+| `fastapi-api` | Python | FastAPI API |
+| `fastify-api` | TypeScript | Fastify API |
+| `fiber-api` | Go | Fiber API |
+| `flask-api` | Python | Flask API |
+| `gin-api` | Go | Gin API |
+| `go-cli` | Go | Go CLI |
+| `go-service` | Go | Go service |
+| `nestjs-api` | TypeScript | NestJS API |
+| `nextjs-app` | TypeScript | Next.js application |
+| `node-cli` | JavaScript | Node.js CLI |
+| `python-cli` | Python | Python CLI |
+| `react-app` | TypeScript | React application |
+| `rust-cli` | Rust | Rust CLI |
+| `rust-library` | Rust | Rust library |
+| `tauri-app` | Rust | Tauri application |
+
 ## Modular monolith projects
 
-Run `ruvex generate --feature reports` from the generated project root. Each feature lives under `src/modules/reports/` and registers with the application in the same command.
+Run `ruvex generate --feature reports` from the generated project root. Each backend or CLI feature lives under `src/modules/reports/` and registers with the application in the same command.
 
 | Template | What gets registered | How to use it |
 | --- | --- | --- |
@@ -23,6 +50,8 @@ Run `ruvex generate --feature reports` from the generated project root. Each fea
 | NestJS | Feature module with a decorated controller and injectable service | GET or POST /api/v1/reports |
 | Fastify | Encapsulated plugin with validation, service and repository | GET or POST /api/v1/reports |
 | Node CLI | ES module command in the command dispatcher | node src/index.js reports hello |
+
+The development build also supports frontend features. In a fresh `react-app`, the command adds a component under `src/features/reports/` and renders it on the home screen. In a `nextjs-app`, it creates an App Router page at `/reports` with a colocated interactive client component. These frontend generators are newer than the published 2.0.0 package.
 
 The generated API collection accepts a JSON object such as `{"name":"Weekly summary"}`. POST returns the record with its ID. GET lists the records created during that app instance. Connect a persistent repository before using these sample collections for durable data.
 
@@ -90,3 +119,66 @@ For third-party templates, review the template source and pin a Git commit or re
 - [Publishing to GitHub and npm](docs/npm-release.md) covers release preparation, installation checks and recovery.
 - [Requirements and verification](docs/requirements-gap-audit.md) tracks remaining production acceptance work.
 - [Contributing](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), [changelog](CHANGELOG.md) and [MIT license](LICENSE-MIT) apply to this project.
+
+## Adopt feature generation in an existing React app
+
+With the development CLI, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
+
+```sh
+ruvex init --dry-run
+ruvex init
+ruvex generate --feature reports --dry-run
+ruvex generate --feature reports
+npm run build
+```
+
+Initialization creates `src/features/index.ts` and mounts the registered components inside the existing `src/App.tsx`. It preserves the starter counter, your existing components, and other project files. By default the mount goes before a single standalone `</main>`. For a custom layout, place `{/* ruvex:features */}` on its own JSX line at the desired position before running init. A second initialization recognizes the wiring. If a custom registry conflicts, Ruvex reports it for review.
+
+Feature previews work across all fourteen supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+
+## Python feature generation
+
+From a fresh Python project created with the development CLI, preview and register a feature:
+
+```sh
+ruvex generate --feature daily-report --dry-run
+ruvex generate --feature daily-report
+```
+
+| Template | Python package | Registration |
+| --- | --- | --- |
+| FastAPI | `api/routers/daily_report/` | An APIRouter included by the main router |
+| Django | `apps/daily_report/` | An installed Django app with its own AppConfig, views and URLconf |
+| Flask | `api/blueprints/daily_report/` | A blueprint registered by the application factory |
+
+Start the server with the command in its README. Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` for a JSON title and slug. The preview is stateless. Dashes remain in the URL and become underscores in the Python import path. Each feature owns its request handler and service. The starter health and quote endpoints stay available. The generator requires the registry in the updated starter and rejects existing feature directories. Use `--dry-run --json` to inspect its file changes.
+
+## Go API features
+
+From a fresh `gin-api`, `echo-api`, or `fiber-api` project created with the development CLI:
+
+```sh
+ruvex generate --feature daily-report --dry-run
+ruvex generate --feature daily-report
+go test ./...
+go run .
+```
+
+Each starter registers its health and slug handlers from `internal/features/core/`. A new feature gets its own Go package with route handlers, a service and a service test. For `daily-report`, the package is `internal/features/dailyreport/`. Ruvex reads the import path from your project's `go.mod` and registers the package in `internal/api/router.go` using a Gin router group, Echo v4 group, or Fiber v2 router.
+
+Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` on the running server. The example returns `{"title":"Weekly Summary","slug":"weekly-summary"}` without storing data. Dashes are preserved in URLs and removed from package names. A conflicting package name stops generation. Use `--dry-run --json` to preview created and edited files. The updated starter registry is required.
+
+## Rust API features
+
+Inside an Axum or Actix Web app created with the development CLI, preview and register a feature:
+
+```sh
+ruvex generate --feature daily-report --dry-run
+ruvex generate --feature daily-report
+cargo test
+cargo run
+```
+
+In a second terminal, run `curl "http://127.0.0.1:3000/api/v1/daily-report/preview?title=Weekly+Summary"`. Expect `{"title":"Weekly Summary","slug":"weekly-summary"}`. The starter also provides `/api/v1/example/preview` with the same query.
+
+Edit `src/features/feature_daily_report.rs` to implement your domain handlers. Axum nests a `Router` under the feature prefix. Actix Web mounts a `web::scope` and configures it with `web::ServiceConfig`. Both register modules in `src/features/mod.rs`. Keep the two Ruvex marker comments there for future generation. Older starters without this registry require manual integration.

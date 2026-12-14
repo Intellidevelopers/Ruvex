@@ -1,14 +1,15 @@
 package api
 
-import "github.com/labstack/echo/v4"
+import (
+	"github.com/labstack/echo/v4"
+
+	"example.com/{{ project_name }}/internal/features/core"
+	// ruvex:imports
+)
 
 func NewRouter() *echo.Echo {
 	router := echo.New()
-	router.GET("/health", health)
-	router.GET("/slug", slug)
+	core.Register(router.Group(""))
+	// ruvex:features
 	return router
-}
-
-func health(c echo.Context) error {
-	return c.JSON(200, map[string]string{"status": "ok"})
 }

@@ -1,11 +1,11 @@
 from flask import Flask
 
-from api.routes import routes
+from api.blueprints import register_blueprints
 
 
 def create_app() -> Flask:
     application = Flask(__name__)
-    application.register_blueprint(routes)
+    register_blueprints(application)
     return application
 
 

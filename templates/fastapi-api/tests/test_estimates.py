@@ -1,6 +1,6 @@
 import unittest
 
-from api.estimates import estimate
+from api.routers.core.estimates import estimate
 
 
 class EstimateTests(unittest.TestCase):

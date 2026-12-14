@@ -19,12 +19,25 @@ Push-Location $project
 try {
     if (Test-Path Cargo.toml) {
         $flags = if ($Offline) { @('--offline') } else { @() }
+        if ($Template -in @('axum-api', 'actix-api')) {
+            Invoke-Checked cargo (@('test', '--all-targets') + $flags)
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report', '--dry-run')
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+        }
         Invoke-Checked cargo (@('build', '--all-targets') + $flags)
         Invoke-Checked cargo (@('test', '--all-targets') + $flags)
+        if ($Template -in @('axum-api', 'actix-api')) {
+            Invoke-Checked python @((Join-Path $PSScriptRoot 'test-rust-feature.py'))
+        }
     } elseif (Test-Path go.mod) {
         $env:GOTOOLCHAIN = 'local'
         if ($Offline) { $env:GOPROXY = 'off' }
         if ($Offline) { Invoke-Checked go @('mod', 'tidy') }
+        if ($Template -in @('gin-api', 'echo-api', 'fiber-api')) {
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report', '--dry-run')
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+            Invoke-Checked python @((Join-Path $PSScriptRoot 'test-go-feature.py'))
+        }
         Invoke-Checked go @('build', './...')
         Invoke-Checked go @('test', './...')
     } elseif (Test-Path package.json) {
@@ -33,6 +46,9 @@ try {
         if ($Offline -and ($package.dependencies -or $package.devDependencies)) {
             $flags = if ($Offline) { @('--offline') } else { @() }
             Invoke-Checked $npm (@('install', '--no-audit', '--no-fund') + $flags)
+        }
+        if ($Template -in @('react-app', 'nextjs-app')) {
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
         }
         if ($package.scripts.build) { Invoke-Checked $npm @('run', 'build') }
         if ($package.scripts.test) { Invoke-Checked $npm @('test') }
@@ -46,6 +62,11 @@ try {
         if ($Offline -and (Test-Path requirements.txt)) {
             $flags = if ($Offline) { @('--no-index') } else { @() }
             Invoke-Checked $python (@('-m', 'pip', 'install', '-r', 'requirements.txt') + $flags)
+        }
+        if ($Template -in @('django-app', 'fastapi-api', 'flask-api')) {
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report', '--dry-run')
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+            Invoke-Checked $python @((Join-Path $PSScriptRoot 'test-python-feature.py'), $Template)
         }
         if (Test-Path manage.py) { Invoke-Checked $python @('manage.py', 'test') }
         elseif (Test-Path tests) { Invoke-Checked $python @('-m', 'unittest', 'discover', '-s', 'tests') }

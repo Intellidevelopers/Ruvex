@@ -760,12 +760,43 @@ pub async fn run(args: Cli) -> Result<()> {
                 println!("RUVEX {} — Start building. Skip the boilerplate.\nUsage: ruvex <COMMAND>\nQuick start: ruvex list | ruvex create rust-cli my-project\nRun ruvex --help for all commands.", env!("CARGO_PKG_VERSION"));
             }
         }
-        Some(Command::Generate { feature }) => {
-            crate::feature::create_feature(&std::env::current_dir()?, &feature)?;
+        Some(command @ (Command::Generate { .. } | Command::Init { .. })) => {
+            let root = std::env::current_dir()?;
+            let (changes, dry_run, feature) = match command {
+                Command::Generate { feature, dry_run } => (
+                    crate::feature::create_feature(&root, &feature, dry_run)?,
+                    dry_run,
+                    Some(feature),
+                ),
+                Command::Init { dry_run } => {
+                    (crate::feature::init_react(&root, dry_run)?, dry_run, None)
+                }
+                _ => unreachable!(),
+            };
             if args.json {
-                println!("{}", json!({"feature":feature}));
+                let mut output = json!({"framework":changes.framework, "path":changes.path, "create":changes.create, "edit":changes.edit});
+                output["dry_run"] = json!(dry_run);
+                if let Some(name) = feature {
+                    output["feature"] = json!(name);
+                }
+                println!("{output}");
             } else if !args.quiet {
-                println!("Created src/modules/{feature}");
+                if dry_run {
+                    println!("{} preview", changes.framework);
+                    for file in &changes.create {
+                        println!("Create {file}");
+                    }
+                    for file in &changes.edit {
+                        println!("Edit   {file}");
+                    }
+                } else if feature.is_some() {
+                    println!("Created {}", changes.path);
+                } else if !changes.create.is_empty() {
+                    println!("Initialized React feature generation");
+                }
+                if changes.create.is_empty() && changes.edit.is_empty() {
+                    println!("Already initialized");
+                }
             }
         }
         Some(Command::List)

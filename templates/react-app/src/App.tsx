@@ -1,10 +1,12 @@
-import { Counter } from "./components/Counter";
+import { features } from "./features";
 
 export default function App() {
   return (
     <main>
       <h1>{{ project_name }}</h1>
-      <Counter />
+      {features.map(({ id, Component }) => (
+        <Component key={id} />
+      ))}
     </main>
   );
 }

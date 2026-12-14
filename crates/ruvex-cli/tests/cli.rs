@@ -430,3 +430,261 @@ fn registers_features_with_each_native_module_system() {
         assert_eq!(registered, fs::read(project.join(registry)).unwrap());
     }
 }
+
+#[test]
+fn frontend_features_use_native_layouts_and_preserve_existing_files() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for (template, component) in [
+        (
+            "react-app",
+            "src/features/daily-report/DailyReportFeature.tsx",
+        ),
+        (
+            "nextjs-app",
+            "app/daily-report/_components/DailyReportFeature.tsx",
+        ),
+    ] {
+        let project = root.path().join(template);
+        command(&home)
+            .args([
+                "create",
+                template,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let generate = |name: &str| {
+            command(&home)
+                .current_dir(&project)
+                .args(["generate", "--feature", name])
+                .assert()
+        };
+        generate("daily-report").success();
+        generate("weekly-report").success();
+        fs::write(project.join(component), "custom implementation").unwrap();
+        generate("daily-report").failure();
+        assert_eq!(
+            fs::read_to_string(project.join(component)).unwrap(),
+            "custom implementation"
+        );
+        assert!(!project.join("src/modules").exists());
+        if template == "react-app" {
+            let registry = fs::read_to_string(project.join("src/features/index.ts")).unwrap();
+            assert_eq!(registry.matches("id: \"daily-report\"").count(), 1);
+        } else {
+            assert!(project.join("app/daily-report/page.tsx").is_file());
+        }
+    }
+}
+
+#[test]
+fn preview_feature_changes_without_project_writes() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for id in [
+        "express-api",
+        "nestjs-api",
+        "fastify-api",
+        "node-cli",
+        "react-app",
+        "nextjs-app",
+        "fastapi-api",
+        "django-app",
+        "flask-api",
+        "gin-api",
+        "echo-api",
+        "fiber-api",
+        "axum-api",
+        "actix-api",
+    ] {
+        let project = root.path().join(id);
+        command(&home)
+            .args([
+                "create",
+                id,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+        let preview = run(&["generate", "--feature", "reports", "--dry-run", "--json"]).success();
+        let plan: serde_json::Value = serde_json::from_slice(&preview.get_output().stdout).unwrap();
+        assert_eq!(plan["dry_run"], true);
+        assert!(!project.join(".ruvex.lock").exists());
+        assert!(!project.join("src/.ruvex.lock").exists());
+        assert!(!project.join("app/.ruvex.lock").exists());
+        let files = plan["create"].as_array().unwrap();
+        assert!(!files.is_empty());
+        for file in files {
+            assert!(!project.join(file.as_str().unwrap()).exists());
+        }
+        run(&["generate", "--feature", "reports"]).success();
+        for file in files {
+            assert!(project.join(file.as_str().unwrap()).is_file());
+        }
+        run(&["generate", "--feature", "reports", "--dry-run"]).failure();
+    }
+}
+
+#[test]
+fn react_init_preserves_custom_layout_and_conflicts() {
+    let root = tempfile::tempdir().unwrap();
+    let project = root.path().join("legacy");
+    let home = root.path().join("home");
+    let src = project.join("src");
+    fs::create_dir_all(&src).unwrap();
+    fs::write(
+        project.join("package.json"),
+        r#"{"dependencies":{"react":"18"},"devDependencies":{"vite":"6"}}"#,
+    )
+    .unwrap();
+    let app = src.join("App.tsx");
+    fs::write(
+        &app,
+        "export default function App() { return <h1>Keep</h1>; }",
+    )
+    .unwrap();
+    let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+    run(&["init", "--dry-run"]).failure();
+    assert!(!src.join(".ruvex.lock").exists());
+    let edited = "export default function App() {\r\n  return <section>\r\n    <h1>Keep</h1>\r\n    {/* ruvex:features */}\r\n  </section>;\r\n}\r\n";
+    fs::write(&app, edited).unwrap();
+    run(&["init", "--dry-run"]).success();
+    assert_eq!(fs::read_to_string(&app).unwrap(), edited);
+    assert!(!src.join("features").exists());
+    fs::create_dir(src.join("features")).unwrap();
+    let index = src.join("features/index.ts");
+    fs::write(&index, "export const custom = true;").unwrap();
+    run(&["init"]).failure();
+    assert_eq!(
+        fs::read_to_string(&index).unwrap(),
+        "export const custom = true;"
+    );
+    assert_eq!(fs::read_to_string(&app).unwrap(), edited);
+    fs::remove_file(&index).unwrap();
+    run(&["init"]).success();
+    let wired = fs::read_to_string(&app).unwrap();
+    assert!(wired.contains("<h1>Keep</h1>\r\n"));
+    run(&["init"]).success();
+    assert_eq!(fs::read_to_string(app).unwrap(), wired);
+}
+
+#[test]
+fn python_features_preserve_registry_edits_and_detect_conflicts() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for (id, registry, parent) in [
+        ("fastapi-api", "api/routers/__init__.py", "api/routers"),
+        ("flask-api", "api/blueprints/__init__.py", "api/blueprints"),
+        ("django-app", "config/features.py", "apps"),
+    ] {
+        let project = root.path().join(id);
+        command(&home)
+            .args([
+                "create",
+                id,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let file = project.join(registry);
+        let customized = format!(
+            "# retained user edit\n{}",
+            fs::read_to_string(&file).unwrap()
+        );
+        fs::write(&file, &customized).unwrap();
+        let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+        run(&["generate", "--feature", "class", "--dry-run"]).failure();
+        run(&["generate", "--feature", "daily-report", "--dry-run"]).success();
+        assert_eq!(fs::read_to_string(&file).unwrap(), customized);
+        run(&["generate", "--feature", "daily-report"]).success();
+        let registered = fs::read_to_string(&file).unwrap();
+        assert!(registered.starts_with("# retained user edit\n"));
+        assert!(registered.contains("daily-report"));
+        assert!(project
+            .join(parent)
+            .join("daily_report/service.py")
+            .exists());
+        run(&["generate", "--feature", "daily-report"]).failure();
+        assert_eq!(fs::read_to_string(&file).unwrap(), registered);
+        fs::write(
+            &file,
+            registered.replace("# ruvex:features", "# custom registration"),
+        )
+        .unwrap();
+        run(&["generate", "--feature", "new-item", "--dry-run"]).failure();
+        run(&["generate", "--feature", "new-item"]).failure();
+        assert!(!project.join(parent).join("new_item").exists());
+    }
+}
+
+#[test]
+fn go_feature_registration_uses_module_path_and_preserves_edits() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for template in ["gin-api", "echo-api", "fiber-api"] {
+        let project = root.path().join(template);
+        command(&home)
+            .args([
+                "create",
+                template,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let manifest = project.join("go.mod");
+        let module = "corp.example/team/sample/v2";
+        fs::write(
+            &manifest,
+            fs::read_to_string(&manifest)
+                .unwrap()
+                .replace("example.com/sample", module),
+        )
+        .unwrap();
+        let registry = project.join("internal/api/router.go");
+        let original = format!(
+            "// user comment\n{}",
+            fs::read_to_string(&registry)
+                .unwrap()
+                .replace("example.com/sample", module)
+        );
+        fs::write(&registry, &original).unwrap();
+        let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+        run(&["generate", "--feature", "daily-report", "--dry-run"]).success();
+        assert_eq!(fs::read_to_string(&registry).unwrap(), original);
+        assert!(!project.join(".ruvex.lock").exists());
+        for name in ["go", "main", "vendor", "internal", "testdata"] {
+            run(&["generate", "--feature", name, "--dry-run"]).failure();
+        }
+        run(&["generate", "--feature", "daily-report"]).success();
+        let registered = fs::read_to_string(&registry).unwrap();
+        assert!(registered.starts_with("// user comment\n"));
+        assert!(registered.contains("corp.example/team/sample/v2/internal/features/dailyreport"));
+        run(&["generate", "--feature", "dailyreport"]).failure();
+        assert_eq!(registered, fs::read_to_string(&registry).unwrap());
+        fs::write(
+            &registry,
+            registered.replace("// ruvex:features", "// custom registry"),
+        )
+        .unwrap();
+        run(&["generate", "--feature", "new-item"]).failure();
+        assert!(!project.join("internal/features/newitem").exists());
+    }
+}
