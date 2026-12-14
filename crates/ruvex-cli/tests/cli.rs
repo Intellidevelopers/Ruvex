@@ -481,3 +481,90 @@ fn frontend_features_use_native_layouts_and_preserve_existing_files() {
         }
     }
 }
+
+#[test]
+fn preview_feature_changes_without_project_writes() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for id in [
+        "express-api",
+        "nestjs-api",
+        "fastify-api",
+        "node-cli",
+        "react-app",
+        "nextjs-app",
+    ] {
+        let project = root.path().join(id);
+        command(&home)
+            .args([
+                "create",
+                id,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+        let preview = run(&["generate", "--feature", "reports", "--dry-run", "--json"]).success();
+        let plan: serde_json::Value = serde_json::from_slice(&preview.get_output().stdout).unwrap();
+        assert_eq!(plan["dry_run"], true);
+        assert!(!project.join("src/.ruvex.lock").exists());
+        assert!(!project.join("app/.ruvex.lock").exists());
+        let files = plan["create"].as_array().unwrap();
+        assert!(!files.is_empty());
+        for file in files {
+            assert!(!project.join(file.as_str().unwrap()).exists());
+        }
+        run(&["generate", "--feature", "reports"]).success();
+        for file in files {
+            assert!(project.join(file.as_str().unwrap()).is_file());
+        }
+        run(&["generate", "--feature", "reports", "--dry-run"]).failure();
+    }
+}
+
+#[test]
+fn react_init_preserves_custom_layout_and_conflicts() {
+    let root = tempfile::tempdir().unwrap();
+    let project = root.path().join("legacy");
+    let home = root.path().join("home");
+    let src = project.join("src");
+    fs::create_dir_all(&src).unwrap();
+    fs::write(
+        project.join("package.json"),
+        r#"{"dependencies":{"react":"18"},"devDependencies":{"vite":"6"}}"#,
+    )
+    .unwrap();
+    let app = src.join("App.tsx");
+    fs::write(
+        &app,
+        "export default function App() { return <h1>Keep</h1>; }",
+    )
+    .unwrap();
+    let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+    run(&["init", "--dry-run"]).failure();
+    assert!(!src.join(".ruvex.lock").exists());
+    let edited = "export default function App() {\r\n  return <section>\r\n    <h1>Keep</h1>\r\n    {/* ruvex:features */}\r\n  </section>;\r\n}\r\n";
+    fs::write(&app, edited).unwrap();
+    run(&["init", "--dry-run"]).success();
+    assert_eq!(fs::read_to_string(&app).unwrap(), edited);
+    assert!(!src.join("features").exists());
+    fs::create_dir(src.join("features")).unwrap();
+    let index = src.join("features/index.ts");
+    fs::write(&index, "export const custom = true;").unwrap();
+    run(&["init"]).failure();
+    assert_eq!(
+        fs::read_to_string(&index).unwrap(),
+        "export const custom = true;"
+    );
+    assert_eq!(fs::read_to_string(&app).unwrap(), edited);
+    fs::remove_file(&index).unwrap();
+    run(&["init"]).success();
+    let wired = fs::read_to_string(&app).unwrap();
+    assert!(wired.contains("<h1>Keep</h1>\r\n"));
+    run(&["init"]).success();
+    assert_eq!(fs::read_to_string(app).unwrap(), wired);
+}

@@ -22,7 +22,14 @@ fn directory(path: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn create_feature(root: &Path, name: &str) -> Result<String> {
+pub struct Changes {
+    pub framework: &'static str,
+    pub path: String,
+    pub create: Vec<String>,
+    pub edit: Vec<String>,
+}
+
+pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     ruvex_core::paths::slug(name)?;
     let package: serde_json::Value = serde_json::from_slice(
         &fs::read(root.join("package.json")).context("run the generator from the project root")?,
@@ -43,17 +50,29 @@ pub fn create_feature(root: &Path, name: &str) -> Result<String> {
             "src/app"
         };
         let routes = root.join(app);
-        let _lock = project_lock(&routes).context("expected a Next.js App Router project")?;
-        generate_frontend(&routes, name, &class, true)?;
-        return Ok(format!("{app}/{name}"));
+        if !routes.is_dir() {
+            bail!("expected a Next.js App Router project");
+        }
+        let _lock = (!dry_run).then(|| project_lock(&routes)).transpose()?;
+        return generate_frontend(root, &routes, name, &class, true, dry_run);
     }
-    let _lock = project_lock(&root.join("src"))?;
-    if !dependencies["react"].is_null() && !package["devDependencies"]["vite"].is_null() {
-        generate_frontend(&root.join("src/features"), name, &class, false)?;
-        return Ok(format!("src/features/{name}"));
+    let _lock = (!dry_run)
+        .then(|| project_lock(&root.join("src")))
+        .transpose()?;
+    if !dependencies["react"].is_null()
+        && (!package["devDependencies"]["vite"].is_null() || !dependencies["vite"].is_null())
+    {
+        return generate_frontend(
+            root,
+            &root.join("src/features"),
+            name,
+            &class,
+            false,
+            dry_run,
+        );
     }
     let features = root.join("src/modules");
-    directory(&features)?;
+    ruvex_core::paths::reject_symlink(&features)?;
     let destination = features.join(name);
     ruvex_core::paths::reject_symlink(&destination)?;
     if destination.exists() {
@@ -107,9 +126,9 @@ pub fn create_feature(root: &Path, name: &str) -> Result<String> {
         let update = registration(&registry, receiver, &path, &router, &import)?;
         (registry, update)
     } else {
-        bail!("expected a Ruvex NestJS, Fastify, Express, or Node CLI project");
+        bail!("unsupported framework for feature generation");
     };
-    let staged = tempfile::tempdir_in(&features)?;
+
     let files: &[(&str, &str)] = if nest {
         &[
             ("module.ts", include_str!("nest_feature/module.ts")),
@@ -140,6 +159,30 @@ pub fn create_feature(root: &Path, name: &str) -> Result<String> {
             ("validation.ts", include_str!("feature/validation.ts")),
         ]
     };
+    let path = format!("src/modules/{name}");
+    let changes = Changes {
+        framework: if nest {
+            "NestJS"
+        } else if fastify {
+            "Fastify"
+        } else if node_cli {
+            "Node CLI"
+        } else {
+            "Express"
+        },
+        create: files
+            .iter()
+            .map(|(suffix, _)| format!("{path}/{name}.{suffix}"))
+            .collect(),
+        edit: vec![relative(root, &registry)?],
+        path,
+    };
+    if dry_run {
+        return Ok(changes);
+    }
+    directory(&features)?;
+    let update = write_registration(&registry, &update)?;
+    let staged = tempfile::tempdir_in(&features)?;
     for (kind, template) in files {
         fs::write(
             staged.path().join(format!("{name}.{kind}")),
@@ -153,10 +196,17 @@ pub fn create_feature(root: &Path, name: &str) -> Result<String> {
         fs::remove_dir_all(destination)?;
         return Err(error.error.into());
     }
-    Ok(format!("src/modules/{name}"))
+    Ok(changes)
 }
 
-fn generate_frontend(parent: &Path, name: &str, class: &str, next: bool) -> Result<()> {
+fn generate_frontend(
+    root: &Path,
+    parent: &Path,
+    name: &str,
+    class: &str,
+    next: bool,
+    dry_run: bool,
+) -> Result<Changes> {
     ruvex_core::paths::reject_symlink(parent)?;
     let dest = parent.join(name);
     ruvex_core::paths::reject_symlink(&dest)?;
@@ -167,6 +217,9 @@ fn generate_frontend(parent: &Path, name: &str, class: &str, next: bool) -> Resu
     let update = if next {
         None
     } else {
+        if !index.is_file() {
+            bail!("React feature registry missing; run ruvex init from the project root");
+        }
         let alias = format!("Feature_{}", name.replace('-', "_"));
         Some(insert_module(
             &index,
@@ -174,6 +227,30 @@ fn generate_frontend(parent: &Path, name: &str, class: &str, next: bool) -> Resu
             &format!("{{ id: \"{name}\", Component: {alias} }},"),
         )?)
     };
+    let path = relative(root, &dest)?;
+    let changes = Changes {
+        framework: if next { "Next.js" } else { "React" },
+        create: if next {
+            vec![
+                format!("{path}/page.tsx"),
+                format!("{path}/_components/{class}Feature.tsx"),
+            ]
+        } else {
+            vec![format!("{path}/{class}Feature.tsx")]
+        },
+        edit: if next {
+            vec![]
+        } else {
+            vec![relative(root, &index)?]
+        },
+        path,
+    };
+    if dry_run {
+        return Ok(changes);
+    }
+    let update = update
+        .map(|contents| write_registration(&index, &contents))
+        .transpose()?;
     let staged = tempfile::tempdir_in(parent)?;
     let component_dir = if next {
         fs::write(
@@ -202,7 +279,14 @@ fn generate_frontend(parent: &Path, name: &str, class: &str, next: bool) -> Resu
             return Err(error.error.into());
         }
     }
-    Ok(())
+    Ok(changes)
+}
+
+fn relative(root: &Path, file: &Path) -> Result<String> {
+    Ok(file
+        .strip_prefix(root)?
+        .to_string_lossy()
+        .replace('\\', "/"))
 }
 
 fn registration(
@@ -211,7 +295,7 @@ fn registration(
     path: &str,
     symbol: &str,
     import: &str,
-) -> Result<tempfile::NamedTempFile> {
+) -> Result<String> {
     ruvex_core::paths::reject_symlink(file)?;
     let source = fs::read_to_string(file).context("could not read the route registration file")?;
     if source.contains(&format!("\"{path}\"")) || source.contains(&format!("'{path}'")) {
@@ -245,13 +329,12 @@ fn registration(
         &format!("{anchor}{nl}{indent}{receiver}.use(\"{path}\", {symbol}());"),
         1,
     );
-    write_registration(
-        file,
-        &format!("import {{ createRouter as {symbol} }} from \"{import}\";{nl}{updated}"),
-    )
+    Ok(format!(
+        "import {{ createRouter as {symbol} }} from \"{import}\";{nl}{updated}"
+    ))
 }
 
-fn insert_module(file: &Path, import: &str, statement: &str) -> Result<tempfile::NamedTempFile> {
+fn insert_module(file: &Path, import: &str, statement: &str) -> Result<String> {
     ruvex_core::paths::reject_symlink(file)?;
     let source = fs::read_to_string(file)
         .with_context(|| format!("missing module registry {}", file.display()))?;
@@ -271,7 +354,7 @@ fn insert_module(file: &Path, import: &str, statement: &str) -> Result<tempfile:
         "\n"
     };
     let updated = source.replacen(anchor, &format!("{indent}{statement}{nl}{anchor}"), 1);
-    write_registration(file, &format!("{import}{nl}{updated}"))
+    Ok(format!("{import}{nl}{updated}"))
 }
 
 fn write_registration(file: &Path, contents: &str) -> Result<tempfile::NamedTempFile> {
@@ -281,4 +364,121 @@ fn write_registration(file: &Path, contents: &str) -> Result<tempfile::NamedTemp
     temp.write_all(contents.as_bytes())?;
     temp.as_file().sync_all()?;
     Ok(temp)
+}
+
+/// Add the React registry beside existing features and a mount inside App's JSX.
+pub fn init_react(root: &Path, dry_run: bool) -> Result<Changes> {
+    const MOUNT: &str = "{/* ruvex:features */}";
+    const IMPORT: &str = "import { features as ruvexFeatures } from \"./features/index\";";
+    let package: serde_json::Value = serde_json::from_slice(
+        &fs::read(root.join("package.json"))
+            .context("run ruvex init from the React project root")?,
+    )?;
+    if package["dependencies"]["react"].is_null()
+        || !package["dependencies"]["next"].is_null()
+        || (package["devDependencies"]["vite"].is_null()
+            && package["dependencies"]["vite"].is_null())
+    {
+        bail!("ruvex init supports React Vite TypeScript apps containing src/App.tsx");
+    }
+    let src = root.join("src");
+    let app = src.join("App.tsx");
+    let parent = src.join("features");
+    let index = parent.join("index.ts");
+    ruvex_core::paths::reject_symlink(&app)?;
+    ruvex_core::paths::reject_symlink(&index)?;
+    let _lock = (!dry_run).then(|| project_lock(&src)).transpose()?;
+    let original =
+        fs::read_to_string(&app).context("expected src/App.tsx in this React project")?;
+    let mut changes = Changes {
+        framework: "React",
+        path: "src/features".into(),
+        create: vec![],
+        edit: vec![],
+    };
+    for alternate in ["index.tsx", "index.js", "index.jsx"] {
+        let alternate = parent.join(alternate);
+        ruvex_core::paths::reject_symlink(&alternate)?;
+        if alternate.try_exists()? {
+            bail!(
+                "existing feature registry at {}; reconcile it before initialization",
+                alternate.display()
+            );
+        }
+    }
+    if index.try_exists()? {
+        let registry = fs::read_to_string(&index)?;
+        let wired = (original.contains(IMPORT) && original.contains("{ruvexFeatures.map("))
+            || (original.contains("import { features } from \"./features\";")
+                && original.contains("{features.map("));
+        if wired
+            && registry
+                .lines()
+                .filter(|line| line.trim() == "// ruvex:modules")
+                .count()
+                == 1
+        {
+            return Ok(changes);
+        }
+        bail!("src/features/index.ts already exists; inspect its exports and App.tsx wiring before initializing");
+    }
+    if original.contains("ruvexFeatures") {
+        bail!("src/App.tsx already uses ruvexFeatures; resolve the name conflict first");
+    }
+    let explicit = original.lines().any(|line| line.trim() == MOUNT);
+    let anchor = if explicit { MOUNT } else { "</main>" };
+    let mut matches = original.match_indices(anchor).filter(|(start, _)| {
+        let before = &original[..*start];
+        let after = &original[*start + anchor.len()..];
+        before.rsplit('\n').next().unwrap_or("").trim().is_empty()
+            && after.split('\n').next().unwrap_or("").trim().is_empty()
+    });
+    let (offset, _) = matches
+        .next()
+        .context("add {/* ruvex:features */} on its own JSX line inside src/App.tsx, then retry")?;
+    if matches.next().is_some() {
+        bail!("ambiguous mount; place one {{/* ruvex:features */}} JSX marker where features should appear");
+    }
+    let nl = if original.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let indent = original[..offset].rsplit('\n').next().unwrap_or("");
+    let pad = if explicit { "" } else { "  " };
+    let mut updated = original.clone();
+    let render = format!("{pad}{{ruvexFeatures.map(({{ id, Component }}) => ({nl}{indent}{pad}  <Component key={{id}} />{nl}{indent}{pad}))}}");
+    if explicit {
+        updated.replace_range(offset..offset + anchor.len(), &render);
+    } else {
+        updated.insert_str(offset, &format!("{render}{nl}{indent}"));
+    }
+    // Keep user directives, comments, and imports in their original order.
+    if let Some((offset, _)) = updated
+        .match_indices("import ")
+        .find(|(pos, _)| *pos == 0 || updated[..*pos].ends_with('\n'))
+    {
+        updated.insert_str(offset, &format!("{IMPORT}{nl}"));
+    } else {
+        updated.push_str(&format!("{nl}{IMPORT}{nl}"));
+    }
+    changes.create.push("src/features/index.ts".into());
+    changes.edit.push("src/App.tsx".into());
+    if dry_run {
+        return Ok(changes);
+    }
+    let replacement = write_registration(&app, &updated)?;
+    directory(&parent)?;
+    let mut registry = tempfile::NamedTempFile::new_in(&parent)?;
+    registry.write_all(b"import type { ComponentType } from \"react\";\n\nexport const features: { id: string; Component: ComponentType }[] = [\n  // ruvex:modules\n];\n")?;
+    registry.as_file().sync_all()?;
+    if fs::read_to_string(&app)? != original {
+        bail!("App.tsx changed during initialization; retry");
+    }
+    registry.persist_noclobber(&index)?;
+    if let Err(error) = replacement.persist(&app) {
+        fs::remove_file(index)?;
+        return Err(error.error.into());
+    }
+    Ok(changes)
 }

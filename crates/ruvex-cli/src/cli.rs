@@ -28,6 +28,14 @@ pub enum Command {
     Generate {
         #[arg(long, value_name = "NAME")]
         feature: String,
+        /// Preview file changes without writing them.
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Initialize feature generation in an existing React Vite TypeScript project.
+    Init {
+        #[arg(long)]
+        dry_run: bool,
     },
     /// Generate a project from an embedded or registered template.
     Create {
