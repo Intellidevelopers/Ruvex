@@ -1,6 +1,6 @@
 {
   "name": "@intellidevelopers/ruvex",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Generate ready-to-run projects from Ruvex templates",
   "license": "MIT",
   "author": "intellidevelopers",

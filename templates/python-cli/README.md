@@ -16,3 +16,15 @@ python main.py
 ```sh
 python -m unittest discover -s tests
 ```
+
+## Add a subcommand
+
+From the project root, run:
+
+```sh
+ruvex generate --subcommand daily-report --dry-run
+ruvex generate --subcommand daily-report
+python main.py daily-report Ada
+```
+
+The starter handler prints `Hello, Ada!`. Edit `commands/cmd_daily_report.py` to implement your command. Keep the registration markers for future generation.

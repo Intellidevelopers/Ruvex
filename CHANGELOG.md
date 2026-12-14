@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Generate framework-native components across all 20 built-in templates. Preview changes with `--dry-run`.
+- Initialize supported existing React apps and test generated Tauri commands with the platform-specific IPC origin.
+
 ## 1.0.0 — unreleased
 
 - Interactive project creation, persistent onboarding and offline generation from 20 embedded templates.

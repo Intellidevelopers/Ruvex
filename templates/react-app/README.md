@@ -21,7 +21,7 @@ React features are grouped under `src/features/`. The starter counter and genera
 
 ## Adopt feature generation in an existing React app
 
-With the development CLI, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
+With Ruvex 2.0.1, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
 
 ```sh
 ruvex init --dry-run

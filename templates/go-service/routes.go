@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+
+	"example.com/{{ project_name }}/internal/services"
 )
 
 func routes() http.Handler {
@@ -19,5 +21,6 @@ func routes() http.Handler {
 		}
 	})
 	mux.HandleFunc("GET /slug", slug)
+	services.Register(mux)
 	return mux
 }

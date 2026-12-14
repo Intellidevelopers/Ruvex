@@ -1,3 +1,7 @@
+#[path = "cli_subcommand.rs"]
+mod cli_subcommand;
+#[path = "component.rs"]
+pub mod component;
 #[path = "go_feature.rs"]
 mod go;
 #[path = "python_feature.rs"]
@@ -36,8 +40,20 @@ pub struct Changes {
     pub edit: Vec<String>,
 }
 
+pub fn create_subcommand(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
+    ruvex_core::paths::slug(name)?;
+    cli_subcommand::generate(root, name, dry_run)?
+        .context("expected a current Ruvex Rust, Go or Python CLI starter with a command registry")
+}
+
 pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     ruvex_core::paths::slug(name)?;
+    if let Some(kind) = component::Kind::detect(root) {
+        return kind.generate(root, name, dry_run);
+    }
+    if let Some(changes) = cli_subcommand::generate(root, name, dry_run)? {
+        return Ok(changes);
+    }
     if root.join("Cargo.toml").is_file() && root.join("src/features/mod.rs").is_file() {
         return rust::generate(root, name, dry_run);
     }
@@ -530,4 +546,26 @@ fn insert_registration(source: &str, marker: &str, statement: &str) -> Result<St
         updated.push_str(original);
     }
     Ok(updated)
+}
+
+fn install_handler(
+    file: &Path,
+    original: &str,
+    updated: &str,
+    dest: &Path,
+    source: &str,
+) -> Result<()> {
+    let replacement = write_registration(file, updated)?;
+    let mut handler =
+        tempfile::NamedTempFile::new_in(dest.parent().context("missing handler directory")?)?;
+    handler.write_all(source.as_bytes())?;
+    if fs::read_to_string(file)? != original {
+        bail!("feature registry changed; retry generation");
+    }
+    handler.persist_noclobber(dest)?;
+    if let Err(error) = replacement.persist(file) {
+        fs::remove_file(dest)?;
+        return Err(error.error.into());
+    }
+    Ok(())
 }
