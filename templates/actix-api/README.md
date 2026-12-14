@@ -18,7 +18,7 @@ GET /slug/First%20Project returns first-project as plain text. The slug module h
 
 ## Rust API features
 
-Inside an Axum or Actix Web app created with the development CLI, preview and register a feature:
+Inside an Axum or Actix Web app created with Ruvex 2.0.1, preview and register a feature:
 
 ```sh
 ruvex generate --feature daily-report --dry-run

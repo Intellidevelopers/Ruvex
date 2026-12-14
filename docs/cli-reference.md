@@ -49,7 +49,7 @@ Use `ruvex generate --feature reports` in a project created with the correspondi
 
 ## React and Next.js features
 
-With the development CLI, run `ruvex generate --feature daily-report` from the frontend project root.
+With Ruvex 2.0.1, run `ruvex generate --feature daily-report` from the frontend project root.
 
 | Template | Generated files | Where to try it |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ React uses the registry provided by the updated starter. Next.js discovers the p
 
 ## Adopt feature generation in an existing React app
 
-With the development CLI, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
+With Ruvex 2.0.1, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
 
 ```sh
 ruvex init --dry-run
@@ -76,7 +76,7 @@ Feature previews work across all twenty supported templates. They report the fra
 
 ## Python feature generation
 
-From a fresh Python project created with the development CLI, preview and register a feature:
+From a fresh Python project created with Ruvex 2.0.1, preview and register a feature:
 
 ```sh
 ruvex generate --feature daily-report --dry-run
@@ -93,7 +93,7 @@ Start the server with the command in its README. Request `GET /api/v1/daily-repo
 
 ## Go API features
 
-From a fresh `gin-api`, `echo-api`, or `fiber-api` project created with the development CLI:
+From a fresh `gin-api`, `echo-api`, or `fiber-api` project created with Ruvex 2.0.1:
 
 ```sh
 ruvex generate --feature daily-report --dry-run
@@ -108,7 +108,7 @@ Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` on the running s
 
 ## Rust API features
 
-Inside an Axum or Actix Web app created with the development CLI, preview and register a feature:
+Inside an Axum or Actix Web app created with Ruvex 2.0.1, preview and register a feature:
 
 ```sh
 ruvex generate --feature daily-report --dry-run
@@ -123,7 +123,7 @@ Edit `src/features/feature_daily_report.rs` to implement your domain handlers. A
 
 ## Generate CLI subcommands
 
-From the root of a fresh `rust-cli`, `go-cli`, or `python-cli` app built with the development CLI, preview a change and then apply it:
+From the root of a fresh `rust-cli`, `go-cli`, or `python-cli` app built with Ruvex 2.0.1, preview a change and then apply it:
 
 ```sh
 ruvex generate --subcommand daily-report --dry-run --json
@@ -142,7 +142,7 @@ The generated handler prints `Hello, Ada!` until you replace its greeting with y
 
 ## Library modules, Go services and Tauri commands
 
-Run the generator from the root of an app created with the development CLI. Each command accepts `--dry-run --json` to preview the handler and registry paths before writing.
+Run the generator from the root of an app created with Ruvex 2.0.1. Each command accepts `--dry-run --json` to preview the handler and registry paths before writing.
 
 | Starter | Generate | Use the result |
 | --- | --- | --- |
