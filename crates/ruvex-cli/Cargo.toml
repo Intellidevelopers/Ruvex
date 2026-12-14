@@ -11,12 +11,12 @@ name = "ruvex"
 path = "src/main.rs"
 
 [dependencies]
-ruvex-core = { path = "../ruvex-core", version = "2.0.1" }
-ruvex-template = { path = "../ruvex-template", version = "2.0.1" }
-ruvex-generator = { path = "../ruvex-generator", version = "2.0.1" }
-ruvex-git = { path = "../ruvex-git", version = "2.0.1" }
-ruvex-hooks = { path = "../ruvex-hooks", version = "2.0.1" }
-ruvex-registry = { path = "../ruvex-registry", version = "2.0.1" }
+ruvex-core = { path = "../ruvex-core", version = "2.0.2" }
+ruvex-template = { path = "../ruvex-template", version = "2.0.2" }
+ruvex-generator = { path = "../ruvex-generator", version = "2.0.2" }
+ruvex-git = { path = "../ruvex-git", version = "2.0.2" }
+ruvex-hooks = { path = "../ruvex-hooks", version = "2.0.2" }
+ruvex-registry = { path = "../ruvex-registry", version = "2.0.2" }
 anyhow.workspace = true
 clap.workspace = true
 clap_complete.workspace = true

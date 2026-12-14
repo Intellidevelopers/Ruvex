@@ -8,8 +8,8 @@ description.workspace = true
 [dependencies]
 command-group.workspace = true
 anyhow.workspace = true
-ruvex-core = { path = "../ruvex-core", version = "2.0.1" }
-ruvex-template = { path = "../ruvex-template", version = "2.0.1" }
+ruvex-core = { path = "../ruvex-core", version = "2.0.2" }
+ruvex-template = { path = "../ruvex-template", version = "2.0.2" }
 tempfile.workspace = true
 url.workspace = true
 walkdir.workspace = true
