@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+- Link the [Ruvex documentation overview](https://ruvex-livid.vercel.app/docs/overview) from the npm README and package homepage.
+
 ## 2.0.1
 
 - Generate framework-native components across all 20 built-in templates. Preview changes with `--dry-run`.

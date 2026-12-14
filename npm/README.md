@@ -4,16 +4,16 @@ Generate projects from 20 embedded templates. This package provides the native R
 
 [Read the Ruvex documentation overview](https://ruvex-livid.vercel.app/docs/overview)
 
-## Install Ruvex 2.0.1
+## Install Ruvex 2.0.2
 
 Install the versioned npm package with the following commands:
 
 ```sh
-npm install --global @intellidevelopers/ruvex@2.0.1
+npm install --global @intellidevelopers/ruvex@2.0.2
 ruvex --version
 ```
 
-The expected output is `ruvex 2.0.1`. The CLI supports Node.js 18 or newer. Use **Node.js 22 or newer** for the Express project below.
+The expected output is `ruvex 2.0.2`. The CLI supports Node.js 18 or newer. Use **Node.js 22 or newer** for the Express project below.
 
 ## Built-in templates
 
@@ -53,7 +53,7 @@ Run `ruvex generate --feature reports` from the generated project root. Each bac
 | Fastify | Encapsulated plugin with validation, service and repository | GET or POST /api/v1/reports |
 | Node CLI | ES module command in the command dispatcher | node src/index.js reports hello |
 
-Ruvex 2.0.1 also supports frontend features. In a fresh `react-app`, the command adds a component under `src/features/reports/` and renders it on the home screen. In a `nextjs-app`, it creates an App Router page at `/reports` with a colocated interactive client component.
+Ruvex 2.0.2 also supports frontend features. In a fresh `react-app`, the command adds a component under `src/features/reports/` and renders it on the home screen. In a `nextjs-app`, it creates an App Router page at `/reports` with a colocated interactive client component.
 
 The generated API collection accepts a JSON object such as `{"name":"Weekly summary"}`. POST returns the record with its ID. GET lists the records created during that app instance. Connect a persistent repository before using these sample collections for durable data.
 
@@ -94,7 +94,7 @@ Expect `{ status: 'ok' }`. You can also open `http://localhost:3000/health` in a
 For a one-off invocation with a pinned version:
 
 ```sh
-npm exec --yes --package=@intellidevelopers/ruvex@2.0.1 -- ruvex create rust-cli demo --offline --no-interactive
+npm exec --yes --package=@intellidevelopers/ruvex@2.0.2 -- ruvex create rust-cli demo --offline --no-interactive
 ```
 
 Use the generated project's README for its runtime, tests and deployment instructions. Ecosystem dependency installation needs its own toolchain. For signed standalone updates use the standalone distribution; manage this installation with npm.
@@ -103,7 +103,7 @@ Use the generated project's README for its runtime, tests and deployment instruc
 
 ## Adopt feature generation in an existing React app
 
-With Ruvex 2.0.1, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
+With Ruvex 2.0.2, run these commands from the root of a Vite TypeScript React app, including one created with Ruvex 2.0.0:
 
 ```sh
 ruvex init --dry-run
@@ -119,7 +119,7 @@ Feature previews work across all twenty supported templates. They report the fra
 
 ## Python feature generation
 
-From a fresh Python project created with Ruvex 2.0.1, preview and register a feature:
+From a fresh Python project created with Ruvex 2.0.2, preview and register a feature:
 
 ```sh
 ruvex generate --feature daily-report --dry-run
@@ -136,7 +136,7 @@ Start the server with the command in its README. Request `GET /api/v1/daily-repo
 
 ## Go API features
 
-From a fresh `gin-api`, `echo-api`, or `fiber-api` project created with Ruvex 2.0.1:
+From a fresh `gin-api`, `echo-api`, or `fiber-api` project created with Ruvex 2.0.2:
 
 ```sh
 ruvex generate --feature daily-report --dry-run
@@ -151,7 +151,7 @@ Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` on the running s
 
 ## Rust API features
 
-Inside an Axum or Actix Web app created with Ruvex 2.0.1, preview and register a feature:
+Inside an Axum or Actix Web app created with Ruvex 2.0.2, preview and register a feature:
 
 ```sh
 ruvex generate --feature daily-report --dry-run
@@ -166,7 +166,7 @@ Edit `src/features/feature_daily_report.rs` to implement your domain handlers. A
 
 ## Generate CLI subcommands
 
-From the root of a fresh `rust-cli`, `go-cli`, or `python-cli` app built with Ruvex 2.0.1, preview a change and then apply it:
+From the root of a fresh `rust-cli`, `go-cli`, or `python-cli` app built with Ruvex 2.0.2, preview a change and then apply it:
 
 ```sh
 ruvex generate --subcommand daily-report --dry-run --json
@@ -185,7 +185,7 @@ The generated handler prints `Hello, Ada!` until you replace its greeting with y
 
 ## Library modules, Go services and Tauri commands
 
-Run the generator from the root of an app created with Ruvex 2.0.1. Each command accepts `--dry-run --json` to preview the handler and registry paths before writing.
+Run the generator from the root of an app created with Ruvex 2.0.2. Each command accepts `--dry-run --json` to preview the handler and registry paths before writing.
 
 | Starter | Generate | Use the result |
 | --- | --- | --- |
