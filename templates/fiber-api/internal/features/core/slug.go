@@ -1,4 +1,4 @@
-package api
+package core
 
 import (
 	"example.com/{{ project_name }}/internal/text"

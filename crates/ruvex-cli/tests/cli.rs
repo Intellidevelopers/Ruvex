@@ -496,6 +496,9 @@ fn preview_feature_changes_without_project_writes() {
         "fastapi-api",
         "django-app",
         "flask-api",
+        "gin-api",
+        "echo-api",
+        "fiber-api",
     ] {
         let project = root.path().join(id);
         command(&home)
@@ -623,5 +626,63 @@ fn python_features_preserve_registry_edits_and_detect_conflicts() {
         run(&["generate", "--feature", "new-item", "--dry-run"]).failure();
         run(&["generate", "--feature", "new-item"]).failure();
         assert!(!project.join(parent).join("new_item").exists());
+    }
+}
+
+#[test]
+fn go_feature_registration_uses_module_path_and_preserves_edits() {
+    let root = tempfile::tempdir().unwrap();
+    let home = root.path().join("config");
+    for template in ["gin-api", "echo-api", "fiber-api"] {
+        let project = root.path().join(template);
+        command(&home)
+            .args([
+                "create",
+                template,
+                "sample",
+                "--offline",
+                "--no-interactive",
+                "--output",
+            ])
+            .arg(&project)
+            .assert()
+            .success();
+        let manifest = project.join("go.mod");
+        let module = "corp.example/team/sample/v2";
+        fs::write(
+            &manifest,
+            fs::read_to_string(&manifest)
+                .unwrap()
+                .replace("example.com/sample", module),
+        )
+        .unwrap();
+        let registry = project.join("internal/api/router.go");
+        let original = format!(
+            "// user comment\n{}",
+            fs::read_to_string(&registry)
+                .unwrap()
+                .replace("example.com/sample", module)
+        );
+        fs::write(&registry, &original).unwrap();
+        let run = |args: &[&str]| command(&home).current_dir(&project).args(args).assert();
+        run(&["generate", "--feature", "daily-report", "--dry-run"]).success();
+        assert_eq!(fs::read_to_string(&registry).unwrap(), original);
+        assert!(!project.join(".ruvex.lock").exists());
+        for name in ["go", "main", "vendor", "internal", "testdata"] {
+            run(&["generate", "--feature", name, "--dry-run"]).failure();
+        }
+        run(&["generate", "--feature", "daily-report"]).success();
+        let registered = fs::read_to_string(&registry).unwrap();
+        assert!(registered.starts_with("// user comment\n"));
+        assert!(registered.contains("corp.example/team/sample/v2/internal/features/dailyreport"));
+        run(&["generate", "--feature", "dailyreport"]).failure();
+        assert_eq!(registered, fs::read_to_string(&registry).unwrap());
+        fs::write(
+            &registry,
+            registered.replace("// ruvex:features", "// custom registry"),
+        )
+        .unwrap();
+        run(&["generate", "--feature", "new-item"]).failure();
+        assert!(!project.join("internal/features/newitem").exists());
     }
 }

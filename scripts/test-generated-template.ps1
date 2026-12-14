@@ -25,6 +25,11 @@ try {
         $env:GOTOOLCHAIN = 'local'
         if ($Offline) { $env:GOPROXY = 'off' }
         if ($Offline) { Invoke-Checked go @('mod', 'tidy') }
+        if ($Template -in @('gin-api', 'echo-api', 'fiber-api')) {
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report', '--dry-run')
+            Invoke-Checked $binaryPath @('generate', '--feature', 'daily-report')
+            Invoke-Checked python @((Join-Path $PSScriptRoot 'test-go-feature.py'))
+        }
         Invoke-Checked go @('build', './...')
         Invoke-Checked go @('test', './...')
     } elseif (Test-Path package.json) {

@@ -113,7 +113,7 @@ npm run build
 
 Initialization creates `src/features/index.ts` and mounts the registered components inside the existing `src/App.tsx`. It preserves the starter counter, your existing components, and other project files. By default the mount goes before a single standalone `</main>`. For a custom layout, place `{/* ruvex:features */}` on its own JSX line at the desired position before running init. A second initialization recognizes the wiring. If a custom registry conflicts, Ruvex reports it for review.
 
-Feature previews work across all nine supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
+Feature previews work across all twelve supported templates. They report the framework, files to create and registration files to edit, and surface generation conflicts. Use `--json` for machine-readable paths. Previewing does not write project files.
 
 ## Python feature generation
 
@@ -131,3 +131,18 @@ ruvex generate --feature daily-report
 | Flask | `api/blueprints/daily_report/` | A blueprint registered by the application factory |
 
 Start the server with the command in its README. Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` for a JSON title and slug. The preview is stateless. Dashes remain in the URL and become underscores in the Python import path. Each feature owns its request handler and service. The starter health and quote endpoints stay available. The generator requires the registry in the updated starter and rejects existing feature directories. Use `--dry-run --json` to inspect its file changes.
+
+## Go API features
+
+From a fresh `gin-api`, `echo-api`, or `fiber-api` project created with the development CLI:
+
+```sh
+ruvex generate --feature daily-report --dry-run
+ruvex generate --feature daily-report
+go test ./...
+go run .
+```
+
+Each starter registers its health and slug handlers from `internal/features/core/`. A new feature gets its own Go package with route handlers, a service and a service test. For `daily-report`, the package is `internal/features/dailyreport/`. Ruvex reads the import path from your project's `go.mod` and registers the package in `internal/api/router.go` using a Gin router group, Echo v4 group, or Fiber v2 router.
+
+Request `GET /api/v1/daily-report/preview?title=Weekly+Summary` on the running server. The example returns `{"title":"Weekly Summary","slug":"weekly-summary"}` without storing data. Dashes are preserved in URLs and removed from package names. A conflicting package name stops generation. Use `--dry-run --json` to preview created and edited files. The updated starter registry is required.

@@ -1,3 +1,5 @@
+#[path = "go_feature.rs"]
+mod go;
 #[path = "python_feature.rs"]
 mod python;
 
@@ -34,6 +36,9 @@ pub struct Changes {
 
 pub fn create_feature(root: &Path, name: &str, dry_run: bool) -> Result<Changes> {
     ruvex_core::paths::slug(name)?;
+    if root.join("go.mod").is_file() && root.join("internal/api/router.go").is_file() {
+        return go::generate(root, name, dry_run);
+    }
     if root.join("requirements.txt").is_file() {
         if let Some(changes) = python::detect_and_generate(root, name, dry_run)? {
             return Ok(changes);
@@ -492,4 +497,32 @@ pub fn init_react(root: &Path, dry_run: bool) -> Result<Changes> {
         return Err(error.error.into());
     }
     Ok(changes)
+}
+
+fn insert_registration(source: &str, marker: &str, statement: &str) -> Result<String> {
+    let mut lines = source.lines().filter(|line| line.trim() == marker);
+    let line = lines
+        .next()
+        .with_context(|| format!("missing {marker} in feature registry"))?;
+    if lines.next().is_some() || source.lines().any(|line| line.trim() == statement) {
+        bail!("duplicate registration or ambiguous {marker} in feature registry");
+    }
+    let nl = if source.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let indent = &line[..line.len() - line.trim_start().len()];
+    // Match a complete line so a marker mentioned in a comment or docstring is left alone.
+    let mut updated =
+        String::with_capacity(source.len() + statement.len() + indent.len() + nl.len());
+    for original in source.split_inclusive('\n') {
+        if original.trim_end_matches(['\r', '\n']) == line {
+            updated.push_str(indent);
+            updated.push_str(statement);
+            updated.push_str(nl);
+        }
+        updated.push_str(original);
+    }
+    Ok(updated)
 }

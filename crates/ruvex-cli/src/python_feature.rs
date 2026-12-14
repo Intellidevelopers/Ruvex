@@ -1,5 +1,5 @@
-use super::{project_lock, write_registration, Changes};
-use anyhow::{bail, Context, Result};
+use super::{insert_registration, project_lock, write_registration, Changes};
+use anyhow::{bail, Result};
 use std::{fs, path::Path};
 
 #[derive(Clone, Copy)]
@@ -45,40 +45,12 @@ impl Framework {
             Self::Django => (None, format!("(\"api/v1/{name}/\", \"apps.{module}\"),")),
         };
         let source = if let Some(import) = import {
-            insert(source, "# ruvex:imports", &import)?
+            insert_registration(source, "# ruvex:imports", &import)?
         } else {
             source.to_owned()
         };
-        insert(&source, "# ruvex:features", &statement)
+        insert_registration(&source, "# ruvex:features", &statement)
     }
-}
-
-fn insert(source: &str, marker: &str, statement: &str) -> Result<String> {
-    let mut lines = source.lines().filter(|line| line.trim() == marker);
-    let line = lines
-        .next()
-        .with_context(|| format!("missing {marker} in Python feature registry"))?;
-    if lines.next().is_some() || source.lines().any(|line| line.trim() == statement) {
-        bail!("duplicate registration or ambiguous {marker} in Python feature registry");
-    }
-    let nl = if source.contains("\r\n") {
-        "\r\n"
-    } else {
-        "\n"
-    };
-    let indent = &line[..line.len() - line.trim_start().len()];
-    // Match a complete line so a marker mentioned in a comment or docstring is left alone.
-    let mut updated =
-        String::with_capacity(source.len() + statement.len() + indent.len() + nl.len());
-    for original in source.split_inclusive('\n') {
-        if original.trim_end_matches(['\r', '\n']) == line {
-            updated.push_str(indent);
-            updated.push_str(statement);
-            updated.push_str(nl);
-        }
-        updated.push_str(original);
-    }
-    Ok(updated)
 }
 
 pub(super) fn detect_and_generate(

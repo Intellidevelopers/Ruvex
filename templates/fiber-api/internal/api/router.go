@@ -1,14 +1,15 @@
 package api
 
-import "github.com/gofiber/fiber/v2"
+import (
+	"github.com/gofiber/fiber/v2"
+
+	"example.com/{{ project_name }}/internal/features/core"
+	// ruvex:imports
+)
 
 func NewRouter() *fiber.App {
 	router := fiber.New()
-	router.Get("/health", health)
-	router.Get("/slug", slug)
+	core.Register(router.Group(""))
+	// ruvex:features
 	return router
-}
-
-func health(c *fiber.Ctx) error {
-	return c.JSON(fiber.Map{"status": "ok"})
 }
